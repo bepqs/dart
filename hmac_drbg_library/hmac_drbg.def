@@ -1,0 +1,9 @@
+LIBRARY   structs
+EXPORTS
+    hmac
+    hmacdrbg_new
+    hmacdrbg_free
+    hmacdrbg_update
+    hmacdrbg_init
+    hmacdrbg_reseed
+    hmacdrbg_generate
