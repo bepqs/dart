@@ -1,0 +1,20 @@
+name: hyperproof
+description: Post-Quantum Cryptography Library for Dart - Hybrid keys combining classical ECC with post-quantum algorithms
+version: 1.0.0
+homepage: https://github.com/hyperproof/hpdart
+repository: https://github.com/hyperproof/hpdart
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  pointycastle: ^3.9.1
+  cryptography: ^2.7.0
+  hashlib: ^1.19.2
+  dargon2: ^2.0.0
+  protobuf: ^3.1.0
+  fixnum: ^1.1.0
+
+dev_dependencies:
+  test: ^1.25.0
+  lints: ^4.0.0

@@ -1,0 +1,305 @@
+/*
+ * HyperProof Messenging Protocol
+ * Michael Vergoz <michael.vergoz@myswisskeeper.com>
+ */
+syntax = "proto3";
+
+/* 
+ * Key Hybridation part
+ */
+message HybridKeySecret {
+    int32 version = 1;
+    bytes nonce = 2;
+    bytes entropy = 3;
+}
+
+message HybridKey {
+    int32 version = 1;
+    repeated bytes keys = 2;
+}
+
+/* 
+ * Hybrid signature part
+ */
+message HybridSign {
+    int32 version = 1;
+    repeated bytes keys = 2;
+}
+
+/* 
+ * Wallet Keys
+ */
+message WalletKeySecret {
+    int32 version = 1;
+    string type = 2;
+    bytes pubSeed = 3;
+    bytes irv = 4;
+}
+
+message WalletKeyPublic {
+    repeated HybridKey keys = 1;
+    // we should add here a way to sign the public key
+}
+
+message WalletKey {
+    int32 version = 1;
+    string name = 2;
+    bool revoked = 3;
+}
+
+message WalletKeys {
+    bytes iv = 1;
+    bytes auth = 2;
+    bytes tag = 3;
+    
+    // ciphered list of WalletKey separated by \n\n
+    bytes cipher = 4;
+}
+
+/* 
+ * Machine Wallet part
+ */
+message MachineWallet {
+    int32 version = 1;
+    bytes ps = 2;
+    bytes iv = 3;
+    bytes auth = 4;
+    bytes tag = 5;
+    bytes cipher = 6;
+    WalletKeys keys = 7;
+    string name = 8;
+}
+
+/* 
+ * User Wallet part
+ */
+message UserWalletKey {
+    bytes id = 1;
+    bytes iv = 2;
+    bytes auth = 3;
+    bytes tag = 4;
+    bytes cipher = 5;
+}
+
+message UserWallet {
+    int32 version = 1;
+    bytes ps = 2;
+    repeated UserWalletKey keyslot = 3;
+    WalletKeys keys = 4;
+    string name = 5;
+}
+
+/* 
+ * Crypto Capsule
+ */
+message Capsule {
+    int32 version = 1;
+
+    bytes salt = 2;
+
+    // public key party #1
+    // should be the first receiver
+    // this include HybridKey toBuffer
+    HybridKey emitter = 3;
+
+    // public key party #2
+    // should be the first to emit the ciphertext
+    // this include HybridKey toBuffer
+    // if no pk2 is provider then it means it's self encoded
+    HybridKey receiver = 4;
+
+    // the ciphertext to be decapsuled
+    repeated bytes ciphertext = 5;
+}
+
+/* 
+ * Secret keyslot management
+ */
+message Slot {
+    int32 type = 1;
+    bytes id = 2;
+    bytes iv = 3;
+    bytes auth = 4;
+    bytes tag = 5;
+    bytes capsule = 6;
+    bytes cipher = 7;
+    bytes ephemeral = 8;
+}
+
+message Keyslot {
+    int32 version = 1;
+    bytes id = 2;
+    repeated Slot slots = 3;
+    repeated HybridKey shadows = 4;
+}
+
+/* 
+ * Single cipher block 
+ */
+message Block {
+    int32 version = 1;
+    bytes iv = 2;
+    bytes auth = 3;
+    bytes tag = 4;
+    bytes capsule = 5;
+    bytes cipher = 6;
+    bytes checksum = 7;
+    bytes signature = 8;
+}
+
+/* 
+ * File cipher block 
+ */
+message FileCipheredHeader {
+    string filename = 2;
+    string description = 3;
+    string mimeType = 4;
+}
+
+message FileHeader {
+    int32 version = 1;
+    bytes iv = 2;
+    bytes auth = 3;
+    
+}
+
+message FileFooter {
+    int32 version = 1;
+    uint64 fileSize = 2;
+    bytes tag = 3;
+    bytes checksum = 4;
+    Keyslot keyslot = 5;
+    repeated HybridSign signatures = 6;
+}
+
+/* * * * * * * * * * * * * * * * * *
+ * PIN
+* * * * * * * * * * * * * * * * * */
+
+message Pin {
+    int32 version = 1;
+    bytes public = 2;
+}
+
+/* * * * * * * * * * * * * * * * * *
+ * Blockchain
+* * * * * * * * * * * * * * * * * */
+
+// common
+message BlockchainKV {
+    string key = 1;
+    string value = 2;
+}
+
+message BlockchainSign {
+    bytes id = 1;
+    bytes signature = 2;
+}
+
+// transaction commands
+message BlockchainCmdSetQuorum {
+    repeated BlockchainKV quorums = 4;
+}
+
+message BlockchainCmdAllowVote {
+    bytes key = 1;
+    repeated BlockchainKV powers = 4;
+}
+
+message BlockchainCmdRevokeVote {
+    bytes hash = 1;
+}
+
+message BlockchainCmdInvokeZone {
+    string name = 1;
+    int64 date = 3;
+}
+
+message BlockchainCmdRevokeZone {
+    string name = 1;
+}
+
+message BlockchainCommand {
+    int32 type = 1;
+
+    oneof message {
+        BlockchainCmdSetQuorum setQuorum = 100;
+
+        BlockchainCmdAllowVote allowVote = 200;
+        BlockchainCmdRevokeVote revokeVote = 201;
+
+        BlockchainCmdInvokeZone invokeZone = 300;
+        BlockchainCmdRevokeZone revokeZone = 301;
+    }
+}
+
+// transaction
+message BlockchainTransaction {
+    string zone = 1;
+    int64 number = 2;
+    bytes nonce = 3;
+    int64 date = 4;
+    repeated BlockchainCommand commands = 5;
+    bytes trust = 6;
+    repeated BlockchainSign signs = 7;
+}
+
+// genesis
+message BlockchainGenesis {
+    string name = 1;
+    int32 version = 2;
+    bytes nonce = 3;
+    int64 date = 4;
+    bytes transaction = 5;
+    bytes trust = 6;
+}
+
+/* 
+ * Message grouping
+ */
+enum MessageType {
+    UNKNOWN = 0;
+
+    KEY_PUBLIC = 1;
+    KEY_SECRET = 2;
+
+    MACHINE_WALLET = 3;
+    USER_WALLET = 4;
+
+    HYBRID_KEY = 5;
+    HYBRID_KEY_SECRET = 7;
+    HYBRID_SIGN = 8;
+    CAPSULE = 9;
+    KEYSLOT = 10;
+    BLOCK = 11;
+
+    FILE_HEADER = 12;
+    FILE_FOOTER = 13;
+
+    PIN = 14;
+}
+
+message Message {
+    MessageType type = 1;
+
+    oneof message {
+        WalletKeyPublic WalletKeyPublic = 11;
+        WalletKeySecret WalletKeySecret = 12;
+
+        MachineWallet machineWallet = 13;
+        UserWallet userWallet = 14;
+        
+        HybridKey hybridKey = 15;
+        HybridKeySecret hybridKeySecret = 16;
+        HybridSign hybridSign = 17;
+        
+        Capsule capsule = 18;
+        Keyslot keyslot = 19;
+        Block block = 20;
+
+        FileHeader fileHeader = 21;
+        FileFooter fileFooter = 22;
+
+        Pin pin = 23;
+    }
+}

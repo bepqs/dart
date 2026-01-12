@@ -1,0 +1,531 @@
+<p align="center">
+  <img src="data/logo.png" alt="Hyperproof Logo" width="400">
+</p>
+
+<h1 align="center">Hyperproof Dart</h1>
+
+<p align="center">
+  <strong>Post-Quantum Cryptography Library for Dart</strong>
+</p>
+
+<p align="center">
+  <a href="#installation">Installation</a> •
+  <a href="#features">Features</a> •
+  <a href="#quick-start">Quick Start</a> •
+  <a href="#api-reference">API Reference</a> •
+  <a href="#cryptographic-algorithms">Algorithms</a> •
+  <a href="#examples">Examples</a>
+</p>
+
+---
+
+## TL;DR
+
+```bash
+# Add to pubspec.yaml
+dart pub add hyperproof
+
+# Run tests
+dart test
+```
+
+---
+
+## About
+
+**Hyperproof Dart** is the Dart implementation of the Hyperproof cryptographic library, designed for the post-quantum era. It provides a complete suite of tools for secure key management, encryption, digital signatures, and access control — all while being resistant to attacks from both classical and quantum computers.
+
+Built with security-first principles, Hyperproof combines battle-tested classical algorithms (X25519, Ed25519, X448, Ed448) with cutting-edge post-quantum cryptography (ML-KEM/Kyber768, ML-DSA/Dilithium) in a hybrid approach, ensuring your data remains secure today and in the quantum future.
+
+This Dart library is fully compatible with the [JavaScript version (hpjs)](../hpjs/) and [C version (hpc)](../hpc/).
+
+## Features
+
+| Feature | Description |
+|---------|-------------|
+| **Hybrid Keys** | Combines classical ECC with post-quantum algorithms for quantum-resistant cryptography |
+| **User Wallets** | Password-protected wallets with multiple keyslots for human users |
+| **Machine Wallets** | Secret-based wallets designed for automated systems and services |
+| **Keyslots** | Flexible access control mechanism for sharing secrets between entities |
+| **Block Cipher** | End-to-end encrypted message blocks with optional signatures |
+| **PIN System** | PIN-based authentication using memory-hard KDFs |
+| **Pure Dart** | Native Dart implementation for Flutter and server-side apps |
+
+## Installation
+
+### pubspec.yaml
+
+```yaml
+dependencies:
+  hyperproof: ^1.0.0
+```
+
+### Install dependencies
+
+```bash
+dart pub get
+```
+
+## Quick Start
+
+### Basic Import
+
+```dart
+import 'package:hyperproof/hyperproof.dart';
+
+// Available classes
+MachineWallet machineWallet;  // Machine wallet management
+UserWallet userWallet;        // User wallet management
+HybridKey hybridKey;          // Hybrid cryptographic keys
+Keyslot keyslot;              // Access control keyslots
+Block block;                  // Block encryption
+Pin pin;                      // PIN authentication
+```
+
+### Create a Machine Wallet
+
+```dart
+import 'package:hyperproof/hyperproof.dart';
+
+Future<void> main() async {
+  // Create a new machine wallet
+  final wallet = MachineWallet();
+  await wallet.create();
+  
+  // Derive a hybrid key
+  final key = await wallet.keys.unlock('my-key-name');
+  
+  // Lock the wallet with a secret
+  final secret = await wallet.lock();
+  
+  // Export the wallet
+  final buffer = await wallet.toBuffer();
+  
+  print('Wallet created!');
+  print('Key ID: ${key.id}');
+}
+```
+
+### Create a User Wallet with Password
+
+```dart
+import 'package:hyperproof/hyperproof.dart';
+
+Future<void> main() async {
+  // Create a new user wallet
+  final wallet = UserWallet();
+  await wallet.create();
+  
+  // Add a password to the wallet
+  await wallet.addPassword('my-secure-password');
+  
+  // Derive keys
+  final key = await wallet.keys.unlock('main');
+  
+  // Lock the wallet
+  await wallet.lock();
+  
+  // Later, unlock with password
+  await wallet.unlock('my-secure-password');
+  
+  print('User wallet ready!');
+}
+```
+
+### End-to-End Encryption
+
+```dart
+import 'package:hyperproof/hyperproof.dart';
+
+Future<void> main() async {
+  // Create sender wallet
+  final sender = MachineWallet();
+  await sender.create();
+  final senderKey = await sender.keys.unlock('main');
+  
+  // Create receiver wallet
+  final receiver = MachineWallet();
+  await receiver.create();
+  final receiverKey = await receiver.keys.unlock('main');
+  
+  // Encrypt a message
+  final cipher = Block();
+  cipher.setEmitter(senderKey);
+  cipher.setReceiver(receiverKey);
+  
+  final message = 'Hello, quantum-safe world!';
+  final ciphertext = await cipher.encrypt(
+    Uint8List.fromList(message.codeUnits),
+    true, // sign
+  );
+  
+  // Decrypt the message
+  final decipher = Block();
+  decipher.setEmitter(senderKey);
+  decipher.setReceiver(receiverKey);
+  
+  final plaintext = await decipher.decrypt(ciphertext, true);
+  
+  print('Decrypted: ${String.fromCharCodes(plaintext)}');
+}
+```
+
+### Keyslot Access Control
+
+```dart
+import 'package:hyperproof/hyperproof.dart';
+
+Future<void> main() async {
+  // Create wallets for two users
+  final alice = MachineWallet();
+  await alice.create();
+  final aliceKey = await alice.keys.unlock('main');
+  
+  final bob = MachineWallet();
+  await bob.create();
+  final bobKey = await bob.keys.unlock('main');
+  
+  // Create a keyslot (shared secret container)
+  final vault = Keyslot();
+  await vault.generate();
+  
+  // Allow Alice access
+  await vault.allow(aliceKey);
+  
+  // Allow Bob access
+  await vault.allow(bobKey);
+  
+  // Derive a shared key from the keyslot
+  final sharedKey = await vault.getKey('encryption-key');
+  
+  // Export the keyslot
+  final keyslotBuffer = await vault.toBuffer();
+  
+  // Bob can unlock the keyslot with his key
+  final bobVault = Keyslot();
+  await bobVault.fromBuffer(keyslotBuffer);
+  await bobVault.unlock(bobKey);
+  
+  final bobSharedKey = await bobVault.getKey('encryption-key');
+  
+  // Both keys are identical!
+  print('Keys match: ${sharedKey == bobSharedKey}');
+}
+```
+
+## API Reference
+
+### Machine Wallet
+
+```dart
+final wallet = MachineWallet();
+
+// Methods
+await wallet.create(version);        // Create new wallet
+await wallet.save(secret);           // Save wallet state
+await wallet.lock(secret);           // Lock wallet (returns secret)
+await wallet.unlock(secret);         // Unlock wallet with secret
+await wallet.toBuffer();             // Serialize to buffer
+await wallet.fromBuffer(buffer);     // Deserialize from buffer
+await wallet.getSecret();            // Get plaintext secret
+await wallet.setSecret(buffer);      // Set plaintext secret
+wallet.explain();                    // Get human-readable info
+
+// Key management
+await wallet.keys.unlock(name, version);   // Derive/unlock a key
+wallet.keys.get(name, version);            // Get existing key
+wallet.keys.remove(name, version);         // Remove a key
+wallet.keys.best();                        // Get highest priority key
+wallet.keys.agreement(receiver);           // Find compatible key pair
+```
+
+### User Wallet
+
+```dart
+final wallet = UserWallet();
+
+// Methods
+await wallet.create(version);              // Create new wallet
+await wallet.addPassword(password);        // Add a password slot
+wallet.removePassword(id);                 // Remove a password slot
+await wallet.searchPassword(password);     // Check if password exists
+await wallet.lock();                       // Lock wallet
+await wallet.unlock(password);             // Unlock with password
+await wallet.toBuffer();                   // Serialize
+await wallet.fromBuffer(buffer);           // Deserialize
+
+// Key management (same as MachineWallet)
+await wallet.keys.unlock(name, version);
+await wallet.keys.generateWorldKeys();     // Generate all world keys
+```
+
+### Hybrid Key
+
+```dart
+final key = HybridKey();
+
+// Methods
+await key.unlock(nonce, irv, version);     // Derive key from entropy
+key.lock();                                // Lock key material
+await key.toBuffer();                      // Export public key
+await key.fromBuffer(buffer);              // Import public key
+await key.sign(messageHash);               // Sign a message
+await key.verify(messageHash, signature);  // Verify a signature
+await key.encap(receiver, ctr, noPublic);  // Encapsulate secret
+await key.decap(source, capsule, ctr);     // Decapsulate secret
+key.explain();                             // Get human-readable info
+
+// Properties
+key.id                                     // Key identifier
+key.config                                 // Key configuration
+```
+
+### Block Cipher
+
+```dart
+final cipher = Block(version);
+
+// Methods
+cipher.setEmitter(key);                    // Set sender key
+cipher.setReceiver(key);                   // Set receiver key
+await cipher.encrypt(plaintext, sign);     // Encrypt message
+await cipher.decrypt(ciphertext, verify);  // Decrypt message
+```
+
+### Keyslot
+
+```dart
+final slot = Keyslot(withPublic: false);
+
+// Methods
+await slot.generate(version);              // Generate new keyslot
+await slot.allow(key);                     // Grant access to a key
+slot.revoke(key);                          // Revoke access
+await slot.unlock(key);                    // Unlock with authorized key
+slot.lock();                               // Lock keyslot
+await slot.getKey(name);                   // Derive symmetric key
+slot.findAccess(keys, doBreak: false);     // Find authorized keys
+await slot.toBuffer();                     // Serialize
+await slot.fromBuffer(buffer);             // Deserialize
+
+// Properties
+slot.id                                    // Keyslot identifier
+slot.secret                                // Keyslot secret (when unlocked)
+```
+
+### PIN
+
+```dart
+final p = Pin();
+
+// Methods
+await p.generate(pin, context, version);   // Generate PIN auth
+await p.unlock(pin, context);              // Verify PIN
+p.lock();                                  // Clear secret
+p.toBuffer();                              // Serialize
+p.fromBuffer(buffer);                      // Deserialize
+p.toPinBlock();                            // Convert to PinBlock
+
+// PinBlock adds encryption capabilities
+final pb = p.toPinBlock();
+await pb.encrypt(plaintext, version);
+await pb.decrypt(ciphertext);
+```
+
+## Cryptographic Algorithms
+
+### Key Exchange & Encapsulation
+
+| Algorithm | Type | Security Level | Post-Quantum |
+|-----------|------|----------------|--------------|
+| X25519 | ECDH | 128-bit | No |
+| X448 | ECDH | 224-bit | No |
+| ML-KEM (Kyber768) | KEM | 192-bit | Yes |
+
+### Digital Signatures
+
+| Algorithm | Type | Security Level | Post-Quantum |
+|-----------|------|----------------|--------------|
+| Ed25519 | EdDSA | 128-bit | No |
+| Ed448 | EdDSA | 224-bit | No |
+| ML-DSA (Dilithium65) | Lattice | 192-bit | Yes |
+
+### Symmetric Encryption
+
+| Algorithm | Key Size | Mode |
+|-----------|----------|------|
+| AES-256-GCM | 256-bit | AEAD |
+
+### Hash Functions
+
+| Algorithm | Output | Use Case |
+|-----------|--------|----------|
+| SHA-256 | 256-bit | General purpose |
+| BLAKE2s-256 | 256-bit | Fast, secure (default) |
+| KECCAK-256 | 256-bit | Ethereum compatible |
+
+### Key Derivation
+
+| Algorithm | Type | Use Case |
+|-----------|------|----------|
+| Argon2id | Memory-hard KDF | Password hashing |
+| HKDF | Extract-and-Expand | Key derivation |
+
+## Configuration Versions
+
+Hyperproof uses versioned configurations for cryptographic agility:
+
+### Wallet Versions (10-12)
+- **v10**: SHA-256, AES-256-GCM
+- **v11**: BLAKE2s-256, AES-256-GCM (default)
+- **v12**: KECCAK-256, AES-256-GCM
+
+### Key Versions
+
+**Non-PQC (10-13):**
+- **v10-13**: X25519 + X448 + Ed448 + Ed25519
+
+**Post-Quantum (20-23):**
+- **v20-23**: X25519 + Kyber768 + Ed25519 + Dilithium65
+
+Default: **v22** (BLAKE2s-256, PQC, highest priority)
+
+## Project Structure
+
+```
+hpdart/
+├── lib/
+│   ├── hyperproof.dart              # Main entry point
+│   └── src/
+│       ├── config.dart              # Version configurations
+│       ├── hybrid_key.dart          # Hybrid key implementation
+│       ├── keys.dart                # Key management
+│       ├── keyslot.dart             # Keyslot access control
+│       ├── block.dart               # Block cipher
+│       ├── pin.dart                 # PIN authentication
+│       ├── keys/                    # Key algorithm implementations
+│       ├── wallet/                  # Wallet implementations
+│       ├── wrapper/                 # Cryptographic primitives
+│       ├── utils/                   # Utility functions
+│       └── proto/                   # Protocol serialization
+├── test/                            # Test suite
+├── pubspec.yaml                     # Package configuration
+└── README.md                        # This file
+```
+
+## Testing
+
+```bash
+# Run all tests
+dart test
+
+# Run specific test file
+dart test test/hybrid_key_test.dart
+
+# Run with coverage
+dart test --coverage=coverage
+```
+
+## Protocol Buffers
+
+The library uses Protocol Buffers for binary serialization, ensuring compatibility with hpjs and hpc implementations.
+
+### Regenerating Protobuf Files
+
+If you need to regenerate the protobuf Dart files after modifying `packet.proto`:
+
+```bash
+# 1. Install protoc (Protocol Buffers compiler)
+# macOS
+brew install protobuf
+
+# Ubuntu/Debian
+sudo apt install protobuf-compiler
+
+# 2. Install the Dart protoc plugin
+dart pub global activate protoc_plugin
+
+# 3. Add the plugin to your PATH (if not already done)
+export PATH="$PATH:$HOME/.pub-cache/bin"
+
+# 4. Regenerate the Dart files
+protoc --dart_out=lib/src/proto -Ilib/src/proto lib/src/proto/packet.proto
+```
+
+### Generated Files
+
+After running protoc, the following files will be generated:
+
+```
+lib/src/proto/
+├── packet.proto       # Source schema
+├── packet.pb.dart     # Generated message classes
+└── packet.pbenum.dart # Generated enums
+```
+
+> **Note**: Do not manually edit the generated `.pb.dart` files. Always modify `packet.proto` and regenerate.
+
+## Security Considerations
+
+1. **Secret Management**: Always securely store wallet secrets. Use `lock()` when not in use.
+
+2. **Password Strength**: User wallet passwords should be strong. The library uses Argon2id for KDF.
+
+3. **Key Rotation**: Use versioned keys and keyslots for forward secrecy and key rotation.
+
+4. **Post-Quantum Migration**: Start using PQC key versions (20+) for quantum-resistant security.
+
+5. **Memory Safety**: Call `lock()` on wallets and keys when finished to clear sensitive data.
+
+## Dependencies
+
+- [pointycastle](https://pub.dev/packages/pointycastle) - AES-256-GCM, SHA-256, KECCAK-256
+- [cryptography](https://pub.dev/packages/cryptography) - X25519, Ed25519, X448, Ed448
+- [hashlib](https://pub.dev/packages/hashlib) - BLAKE2s-256
+- [dargon2](https://pub.dev/packages/dargon2) - Argon2id KDF
+
+## Credits
+
+**Hyperproof** is developed and maintained by:
+
+- **Michael VERGOZ**
+- **Florian DELAVY**
+
+### Organizations
+
+This project is brought to you by:
+
+- **[Be-Ys](https://www.be-ys.com/)** (Kipmi) — France
+- **[My Swiss Keeper SA](https://myswisskeeper.com/)** — Switzerland
+
+> **Commercial Licensing**: Be-Ys, Kipmi and My Swiss Keeper SA offer **dual licensing** options for organizations requiring private licenses, commercial support, or custom guarantees. Contact us for more information.
+
+### Academic Contributions
+
+With contributions from:
+
+- **[ENS](https://www.ens.fr/)** (École Normale Supérieure) — France
+- **[EPFL](https://www.epfl.ch/)** (École Polytechnique Fédérale de Lausanne) — Switzerland
+
+## License
+
+<a href="https://www.gnu.org/licenses/agpl-3.0.html">
+  <img src="https://www.gnu.org/graphics/agplv3-with-text-162x68.png" alt="AGPL-3.0 License" height="50">
+</a>
+
+This project is licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)**.
+
+This means:
+- You can use, modify, and distribute this software
+- You can use it for commercial purposes
+- You must disclose source code when distributing
+- You must use the same license for derivative works
+- **Network use is distribution** — If you run a modified version on a server and let users interact with it, you must make the source available to them
+
+See the [LICENSE](LICENSE) file for details or visit [gnu.org/licenses/agpl-3.0](https://www.gnu.org/licenses/agpl-3.0.html)
+
+---
+
+<p align="center">
+  <strong>Built for the post-quantum era</strong>
+</p>
