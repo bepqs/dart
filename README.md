@@ -495,10 +495,10 @@ lib/src/proto/
 
 This project is brought to you by:
 
-- **[Be-Ys](https://www.be-ys.com/)** (Kipmi) — France
+- **[Be-ys Corp Swiss SA](https://www.be-ys.com/)**
 - **[My Swiss Keeper SA](https://myswisskeeper.com/)** — Switzerland
 
-> **Commercial Licensing**: Be-Ys, Kipmi and My Swiss Keeper SA offer **dual licensing** options for organizations requiring private licenses, commercial support, or custom guarantees. Contact us for more information.
+> **Commercial Licensing**: Be-ys Corp Swiss SA and My Swiss Keeper SA offer **dual licensing** options for organizations requiring private licenses, commercial support, or custom guarantees. Contact us for more information.
 
 ### Academic Contributions
 
