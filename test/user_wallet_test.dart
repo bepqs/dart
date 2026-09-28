@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 import 'package:test/test.dart';
-import 'package:hyperproof/src/wallet/user_wallet.dart';
+import 'package:bepqs/src/wallet/user_wallet.dart';
 
 void main() {
   group('UserWallet', () {

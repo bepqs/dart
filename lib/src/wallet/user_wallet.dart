@@ -286,7 +286,7 @@ class UserWallet {
   List<String> explain([bool recur = true]) {
     final lines = <String>[];
 
-    lines.add('Hyperproof User Wallet:');
+    lines.add('bepqs User Wallet:');
 
     if (config == null) {
       lines.add('Not configured');

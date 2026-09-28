@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 import 'package:test/test.dart';
-import 'package:hyperproof/src/wrapper/drbg.dart';
+import 'package:bepqs/src/wrapper/drbg.dart';
 
 void main() {
   group('DRBG Wrapper', () {

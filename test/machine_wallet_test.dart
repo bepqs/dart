@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 import 'package:test/test.dart';
-import 'package:hyperproof/src/wallet/machine_wallet.dart';
-import 'package:hyperproof/src/config.dart';
+import 'package:bepqs/src/wallet/machine_wallet.dart';
+import 'package:bepqs/src/config.dart';
 
 void main() {
   group('MachineWallet', () {

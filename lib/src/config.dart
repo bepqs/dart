@@ -1,4 +1,4 @@
-/// Hyperproof Configuration
+/// bepqs configuration
 /// 
 /// Defines versioned configurations for cryptographic agility
 
@@ -143,7 +143,7 @@ class FileVersion {
   });
 }
 
-/// Hyperproof Configuration
+/// bepqs configuration
 class Config {
   // PIN Versions
   static const Map<int, PinVersion> pinVersions = {

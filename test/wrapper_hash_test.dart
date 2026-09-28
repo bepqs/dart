@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 import 'package:test/test.dart';
-import 'package:hyperproof/src/wrapper/hash.dart';
+import 'package:bepqs/src/wrapper/hash.dart';
 
 void main() {
   group('Hash Wrapper', () {

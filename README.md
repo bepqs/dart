@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="data/logo.png" alt="Hyperproof Logo" width="400">
+  <img src="data/logo.png" alt="bepqs Logo" width="400">
 </p>
 
-<h1 align="center">Hyperproof Dart</h1>
+<h1 align="center">bepqs Dart</h1>
 
 <p align="center">
   <strong>Post-Quantum Cryptography Library for Dart</strong>
@@ -23,7 +23,7 @@
 
 ```bash
 # Add to pubspec.yaml
-dart pub add hyperproof
+dart pub add bepqs
 
 # Run tests
 dart test
@@ -33,9 +33,9 @@ dart test
 
 ## About
 
-**Hyperproof Dart** is the Dart implementation of the Hyperproof cryptographic library, designed for the post-quantum era. It provides a complete suite of tools for secure key management, encryption, digital signatures, and access control — all while being resistant to attacks from both classical and quantum computers.
+**bepqs Dart** is the Dart implementation of the bepqs cryptographic library, designed for the post-quantum era. It provides a complete suite of tools for secure key management, encryption, digital signatures, and access control — all while being resistant to attacks from both classical and quantum computers.
 
-Built with security-first principles, Hyperproof combines battle-tested classical algorithms (X25519, Ed25519, X448, Ed448) with cutting-edge post-quantum cryptography (ML-KEM/Kyber768, ML-DSA/Dilithium) in a hybrid approach, ensuring your data remains secure today and in the quantum future.
+Built with security-first principles, bepqs combines battle-tested classical algorithms (X25519, Ed25519, X448, Ed448) with cutting-edge post-quantum cryptography (ML-KEM/Kyber768, ML-DSA/Dilithium) in a hybrid approach, ensuring your data remains secure today and in the quantum future.
 
 This Dart library is fully compatible with the [JavaScript version (hpjs)](../hpjs/) and [C version (hpc)](../hpc/).
 
@@ -57,7 +57,7 @@ This Dart library is fully compatible with the [JavaScript version (hpjs)](../hp
 
 ```yaml
 dependencies:
-  hyperproof: ^1.0.0
+  bepqs: ^1.0.0
 ```
 
 ### Install dependencies
@@ -71,7 +71,7 @@ dart pub get
 ### Basic Import
 
 ```dart
-import 'package:hyperproof/hyperproof.dart';
+import 'package:bepqs/bepqs.dart';
 
 // Available classes
 MachineWallet machineWallet;  // Machine wallet management
@@ -85,7 +85,7 @@ Pin pin;                      // PIN authentication
 ### Create a Machine Wallet
 
 ```dart
-import 'package:hyperproof/hyperproof.dart';
+import 'package:bepqs/bepqs.dart';
 
 Future<void> main() async {
   // Create a new machine wallet
@@ -109,7 +109,7 @@ Future<void> main() async {
 ### Create a User Wallet with Password
 
 ```dart
-import 'package:hyperproof/hyperproof.dart';
+import 'package:bepqs/bepqs.dart';
 
 Future<void> main() async {
   // Create a new user wallet
@@ -135,7 +135,7 @@ Future<void> main() async {
 ### End-to-End Encryption
 
 ```dart
-import 'package:hyperproof/hyperproof.dart';
+import 'package:bepqs/bepqs.dart';
 
 Future<void> main() async {
   // Create sender wallet
@@ -173,7 +173,7 @@ Future<void> main() async {
 ### Keyslot Access Control
 
 ```dart
-import 'package:hyperproof/hyperproof.dart';
+import 'package:bepqs/bepqs.dart';
 
 Future<void> main() async {
   // Create wallets for two users
@@ -373,7 +373,7 @@ await pb.decrypt(ciphertext);
 
 ## Configuration Versions
 
-Hyperproof uses versioned configurations for cryptographic agility:
+bepqs uses versioned configurations for cryptographic agility:
 
 ### Wallet Versions (10-12)
 - **v10**: SHA-256, AES-256-GCM
@@ -393,9 +393,9 @@ Default: **v22** (BLAKE2s-256, PQC, highest priority)
 ## Project Structure
 
 ```
-hpdart/
+dart/
 ├── lib/
-│   ├── hyperproof.dart              # Main entry point
+│   ├── bepqs.dart              # Main entry point
 │   └── src/
 │       ├── config.dart              # Version configurations
 │       ├── hybrid_key.dart          # Hybrid key implementation
@@ -486,7 +486,7 @@ lib/src/proto/
 
 ## Credits
 
-**Hyperproof** is developed and maintained by:
+**bepqs** is developed and maintained by:
 
 - **Michael VERGOZ**
 - **Florian DELAVY**

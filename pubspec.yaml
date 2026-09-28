@@ -1,8 +1,8 @@
-name: hyperproof
+name: bepqs
 description: Post-Quantum Cryptography Library for Dart - Hybrid keys combining classical ECC with post-quantum algorithms
 version: 1.0.0
-homepage: https://github.com/hyperproof/hpdart
-repository: https://github.com/hyperproof/hpdart
+homepage: https://git.internal.myswisskeeper.com/be-ys/bepqs/dart
+repository: https://git.internal.myswisskeeper.com/be-ys/bepqs/dart
 
 environment:
   sdk: '>=3.0.0 <4.0.0'

@@ -1,8 +1,8 @@
-/// Hyperproof - Post-Quantum Cryptography Library for Dart
+/// bepqs - Post-Quantum Cryptography Library for Dart
 ///
 /// A comprehensive cryptographic library designed for the post-quantum era.
 /// Combines classical ECC algorithms with post-quantum cryptography.
-library hyperproof;
+library bepqs;
 
 // Configuration
 export 'src/config.dart';

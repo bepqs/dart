@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 import 'package:test/test.dart';
-import 'package:hyperproof/src/pin.dart';
+import 'package:bepqs/src/pin.dart';
 
 void main() {
   group('Pin', () {

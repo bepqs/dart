@@ -229,7 +229,7 @@ class MachineWallet {
   List<String> explain([bool recur = true]) {
     final lines = <String>[];
 
-    lines.add('Hyperproof Machine Wallet:');
+    lines.add('bepqs Machine Wallet:');
 
     if (config == null) {
       lines.add('Not configured');

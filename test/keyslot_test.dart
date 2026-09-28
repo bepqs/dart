@@ -1,8 +1,8 @@
 import 'dart:typed_data';
 import 'package:test/test.dart';
-import 'package:hyperproof/src/keyslot.dart';
-import 'package:hyperproof/src/hybrid_key.dart';
-import 'package:hyperproof/src/wrapper/rng.dart';
+import 'package:bepqs/src/keyslot.dart';
+import 'package:bepqs/src/hybrid_key.dart';
+import 'package:bepqs/src/wrapper/rng.dart';
 
 void main() {
   group('Keyslot', () {
