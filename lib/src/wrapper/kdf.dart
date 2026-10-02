@@ -1,6 +1,9 @@
 import 'dart:typed_data';
-import 'package:dargon2/dargon2.dart';
-import 'package:pointycastle/pointycastle.dart';
+
+import 'package:pointycastle/key_derivators/api.dart';
+import 'package:pointycastle/key_derivators/scrypt.dart';
+
+import 'argon2_stub.dart' if (dart.library.cli) 'argon2_vm.dart';
 
 /// KDF algorithm identifiers
 enum KdfAlgorithm {
@@ -41,26 +44,10 @@ class Kdf {
     final algorithm = KdfAlgorithm.fromString(algo);
     switch (algorithm) {
       case KdfAlgorithm.argon2id:
-        return _argon2id(password, salt);
+        return argon2id(password, salt);
       case KdfAlgorithm.scrypt:
         return _scrypt(password, salt);
     }
-  }
-
-  /// Argon2id implementation
-  static Future<Uint8List> _argon2id(Uint8List password, Uint8List salt) async {
-    final argon2 = DArgon2Flutter(salt: Salt(salt));
-    
-    final result = await argon2.hashPasswordBytes(
-      password,
-      type: Argon2Type.id,
-      iterations: 4,
-      memory: 128 * 1024, // 128 MB
-      parallelism: 4,
-      length: 32,
-    );
-
-    return Uint8List.fromList(result.rawBytes);
   }
 
   /// Scrypt implementation using PointyCastle

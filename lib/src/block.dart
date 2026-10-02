@@ -41,10 +41,11 @@ class Block {
     final iv = Rng.generate(config!.ivSize);
     final auth = Rng.generate(config!.ivSize);
 
-    final packet = proto.BlockMessage()
-      ..version = config!.version
-      ..iv = iv
-      ..auth = auth;
+    final packet = proto.Block(
+      version: config!.version,
+      iv: iv,
+      auth: auth,
+    );
 
     // Derive the encryption secret
     final sh = Hash.init(config!.hash);
@@ -100,21 +101,21 @@ class Block {
       packet.signature = await (emitter as HybridKey).sign(toSign);
     }
 
-    final message = proto.Message.block(packet);
-    return message.serialize();
+    final message = proto.Message(
+      type: proto.MessageType.BLOCK,
+      block: packet,
+    );
+    return message.writeToBuffer();
   }
 
   /// Decrypt a message
   Future<Uint8List> decrypt(Uint8List ciphertext, [bool checkSign = false]) async {
-    final message = proto.Message.deserialize(ciphertext);
-    if (message.type != proto.MessageType.block) {
+    final message = proto.Message.fromBuffer(ciphertext);
+    if (message.type != proto.MessageType.BLOCK || !message.hasBlock()) {
       throw ArgumentError('Not a block');
     }
 
-    final block = message.getBlock();
-    if (block == null) {
-      throw ArgumentError('No block');
-    }
+    final block = message.block;
 
     // Load version from ciphertext
     config = Config.blockVersions[block.version];
@@ -127,7 +128,10 @@ class Block {
       if (block.checksum.isEmpty) {
         throw StateError('Too small checksum');
       }
-      await (emitter as HybridKey).verify(block.checksum, block.signature);
+      await (emitter as HybridKey).verify(
+        Uint8List.fromList(block.checksum),
+        Uint8List.fromList(block.signature),
+      );
     }
 
     // Derive the decryption secret
@@ -149,7 +153,7 @@ class Block {
       final receiverKey = receiver as HybridKey;
       final emitterKey = emitter as HybridKey;
       
-      final secret = await receiverKey.decap(emitterKey, block.capsule);
+      final secret = await receiverKey.decap(emitterKey, Uint8List.fromList(block.capsule));
       sh.update(secret);
     }
 
@@ -159,10 +163,10 @@ class Block {
     return Cipher.decryptOneShot(
       config!.algo,
       finalSecret,
-      block.iv,
-      block.cipher,
-      block.tag,
-      block.auth,
+      Uint8List.fromList(block.iv),
+      Uint8List.fromList(block.cipher),
+      Uint8List.fromList(block.tag),
+      Uint8List.fromList(block.auth),
     );
   }
 }

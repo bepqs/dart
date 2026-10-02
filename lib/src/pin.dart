@@ -72,32 +72,33 @@ class Pin {
 
   /// Export to buffer
   Uint8List toBuffer() {
-    final packet = proto.PinMessage()
-      ..version = config!.version
-      ..public_ = public_!;
+    final packet = proto.Pin(
+      version: config!.version,
+      public_2: public_!,
+    );
 
-    final message = proto.Message.pin(packet);
-    return message.serialize();
+    final message = proto.Message(
+      type: proto.MessageType.PIN,
+      pin: packet,
+    );
+    return message.writeToBuffer();
   }
 
   /// Import from buffer
   void fromBuffer(Uint8List buffer) {
-    final message = proto.Message.deserialize(buffer);
-    if (message.type != proto.MessageType.pin) {
+    final message = proto.Message.fromBuffer(buffer);
+    if (message.type != proto.MessageType.PIN || !message.hasPin()) {
       throw ArgumentError('Invalid message type');
     }
 
-    final pin = message.getPin();
-    if (pin == null) {
-      throw ArgumentError('No pin in message');
-    }
+    final pin = message.pin;
 
     config = Config.pinVersions[pin.version];
     if (config == null) {
       throw ArgumentError('Unsupported pin version');
     }
 
-    public_ = pin.public_;
+    public_ = Uint8List.fromList(pin.public_2);
   }
 
   /// Convert to PinBlock for encryption

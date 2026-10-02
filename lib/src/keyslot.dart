@@ -305,9 +305,10 @@ class Keyslot {
 
   /// Export to buffer
   Future<Uint8List> toBuffer() async {
-    final keyslot = proto.KeyslotMessage()
-      ..version = config!.version
-      ..id = id!;
+    final keyslot = proto.Keyslot(
+      version: config!.version,
+      id: id!,
+    );
 
     for (final entry in list.values) {
       final slot = proto.Slot()
@@ -328,40 +329,40 @@ class Keyslot {
       }
     }
 
-    final message = proto.Message.keyslot(keyslot);
-    return message.serialize();
+    final message = proto.Message(
+      type: proto.MessageType.KEYSLOT,
+      keyslot: keyslot,
+    );
+    return message.writeToBuffer();
   }
 
   /// Import from buffer
   Future<void> fromBuffer(Uint8List buffer) async {
-    final message = proto.Message.deserialize(buffer);
-    if (message.type != proto.MessageType.keyslot) {
+    final message = proto.Message.fromBuffer(buffer);
+    if (message.type != proto.MessageType.KEYSLOT || !message.hasKeyslot()) {
       throw ArgumentError('Invalid message type');
     }
 
-    final keyslot = message.getKeyslot();
-    if (keyslot == null) {
-      throw ArgumentError('No keyslot in message');
-    }
+    final keyslot = message.keyslot;
 
     config = Config.keyslotVersions[keyslot.version];
     if (config == null) {
       throw ArgumentError('Unsupported keyslot version');
     }
 
-    id = keyslot.id;
+    id = Uint8List.fromList(keyslot.id);
     list.clear();
 
     for (final slot in keyslot.slots) {
       final entry = _SlotEntry()
         ..type = slot.type
-        ..id = slot.id
-        ..iv = slot.iv
-        ..auth = slot.auth
-        ..tag = slot.tag
-        ..cipher = slot.cipher
-        ..capsule = slot.capsule
-        ..ephemeral = slot.ephemeral;
+        ..id = Uint8List.fromList(slot.id)
+        ..iv = Uint8List.fromList(slot.iv)
+        ..auth = Uint8List.fromList(slot.auth)
+        ..tag = Uint8List.fromList(slot.tag)
+        ..cipher = Uint8List.fromList(slot.cipher)
+        ..capsule = Uint8List.fromList(slot.capsule)
+        ..ephemeral = Uint8List.fromList(slot.ephemeral);
       
       final sKey = _bytesToHex(entry.id!);
       list[sKey] = entry;

@@ -132,21 +132,21 @@ class HybridKey {
       ..nonce = nonce!
       ..entropy = entropy!;
 
-    final message = proto.Message.hybridKeySecret(packet);
-    return message.serialize();
+    final message = proto.Message(
+      type: proto.MessageType.HYBRID_KEY_SECRET,
+      hybridKeySecret: packet,
+    );
+    return message.writeToBuffer();
   }
 
   /// Set the key from plaintext secret
   Future<void> setSecret(Uint8List buffer) async {
-    final message = proto.Message.deserialize(buffer);
-    if (message.type != proto.MessageType.hybridKeySecret) {
+    final message = proto.Message.fromBuffer(buffer);
+    if (message.type != proto.MessageType.HYBRID_KEY_SECRET || !message.hasHybridKeySecret()) {
       throw ArgumentError('Invalid key secret type');
     }
 
-    final packet = message.getHybridKeySecret();
-    if (packet == null) {
-      throw ArgumentError('No hybrid key secret');
-    }
+    final packet = message.hybridKeySecret;
 
     config = Config.keysWalletVersions[packet.version];
     if (config == null) {
@@ -162,8 +162,8 @@ class HybridKey {
       algos.add(algo);
     }
 
-    nonce = packet.nonce;
-    entropy = packet.entropy;
+    nonce = Uint8List.fromList(packet.nonce);
+    entropy = Uint8List.fromList(packet.entropy);
 
     // Prepare DRBG
     rand = await Drbg.create(config!.hash, entropy!, nonce!);
@@ -205,7 +205,7 @@ class HybridKey {
     for (final algoName in config!.algos) {
       final algo = _createKeyAlgorithm(algoName);
       algo.key = this;
-      await algo.fromBuffer(hybridKey.keys[idx]);
+      await algo.fromBuffer(Uint8List.fromList(hybridKey.keys[idx]));
       algos.add(algo);
       idx++;
     }
@@ -218,24 +218,24 @@ class HybridKey {
     final packet = await pack();
 
     if (noMessage) {
-      return packet.serialize();
+      return packet.writeToBuffer();
     }
 
-    final message = proto.Message.hybridKey(packet);
-    return message.serialize();
+    final message = proto.Message(
+      type: proto.MessageType.HYBRID_KEY,
+      hybridKey: packet,
+    );
+    return message.writeToBuffer();
   }
 
   /// Import public key from buffer
   Future<void> fromBuffer(Uint8List buffer) async {
-    final message = proto.Message.deserialize(buffer);
-    if (message.type != proto.MessageType.hybridKey) {
+    final message = proto.Message.fromBuffer(buffer);
+    if (message.type != proto.MessageType.HYBRID_KEY || !message.hasHybridKey()) {
       throw ArgumentError('Not a hybrid key');
     }
 
-    final hybridKey = message.getHybridKey();
-    if (hybridKey == null) {
-      throw ArgumentError('No hybrid key');
-    }
+    final hybridKey = message.hybridKey;
 
     await unpack(hybridKey);
   }
@@ -250,18 +250,21 @@ class HybridKey {
       packet.keys.add(sig);
     }
 
-    final message = proto.Message.hybridSign(packet);
-    return message.serialize();
+    final message = proto.Message(
+      type: proto.MessageType.HYBRID_SIGN,
+      hybridSign: packet,
+    );
+    return message.writeToBuffer();
   }
 
   /// Verify a signature
   Future<void> verify(Uint8List msgHash, Uint8List signature) async {
-    final message = proto.Message.deserialize(signature);
-    if (message.type != proto.MessageType.hybridSign) {
+    final message = proto.Message.fromBuffer(signature);
+    if (message.type != proto.MessageType.HYBRID_SIGN || !message.hasHybridSign()) {
       throw ArgumentError('Not a signature');
     }
 
-    final hybridSign = message.getHybridSign();
+    final hybridSign = message.hybridSign;
     if (hybridSign == null) {
       throw ArgumentError('No signature');
     }
@@ -275,7 +278,7 @@ class HybridKey {
     var idx = 0;
     for (final algo in algos) {
       if (!algo.forDSA) continue;
-      await algo.verify(msgHash, hybridSign.keys[idx]);
+      await algo.verify(msgHash, Uint8List.fromList(hybridSign.keys[idx]));
       idx++;
     }
   }
@@ -318,10 +321,13 @@ class HybridKey {
       idx++;
     }
 
-    final message = proto.Message.capsule(packet);
+    final message = proto.Message(
+      type: proto.MessageType.CAPSULE,
+      capsule: packet,
+    );
 
     return (
-      capsule: message.serialize(),
+      capsule: message.writeToBuffer(),
       secret: sh.digest(),
     );
   }
@@ -332,17 +338,14 @@ class HybridKey {
       throw ArgumentError('Invalid source configuration version');
     }
 
-    final message = proto.Message.deserialize(capsuleBuffer);
-    if (message.type != proto.MessageType.capsule) {
+    final message = proto.Message.fromBuffer(capsuleBuffer);
+    if (message.type != proto.MessageType.CAPSULE || !message.hasCapsule()) {
       throw ArgumentError('Invalid message type');
     }
 
-    final capsule = message.getCapsule();
-    if (capsule == null) {
-      throw ArgumentError('No capsule provided in the message');
-    }
+    final capsule = message.capsule;
 
-    final sh = Kxf.init(config!.kxf, config!.hash, capsule.salt);
+    final sh = Kxf.init(config!.kxf, config!.hash, Uint8List.fromList(capsule.salt));
 
     // Add the counter
     sh.update(Uint8List.fromList([ctr]));
@@ -354,7 +357,7 @@ class HybridKey {
         final secret = await algo.derive(source.algos[idx]);
         sh.update(secret);
       } else if (algo.forKEM) {
-        final kem = await algo.decap(capsule.ciphertext[cipherTextIdx]);
+        final kem = await algo.decap(Uint8List.fromList(capsule.ciphertext[cipherTextIdx]));
         sh.update(kem);
         cipherTextIdx++;
       }

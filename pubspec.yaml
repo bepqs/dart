@@ -11,7 +11,7 @@ dependencies:
   pointycastle: ^3.9.1
   cryptography: ^2.7.0
   hashlib: ^1.19.2
-  dargon2: ^2.0.0
+  dargon2: ^3.2.1
   protobuf: ^3.1.0
   fixnum: ^1.1.0
 

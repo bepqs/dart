@@ -1,5 +1,7 @@
 import 'dart:typed_data';
-import 'package:pointycastle/pointycastle.dart';
+import 'package:pointycastle/export.dart';
+import 'package:pointycastle/block/aes.dart';
+import 'package:pointycastle/block/modes/gcm.dart';
 
 /// Cipher algorithm identifiers
 enum CipherAlgorithm {
@@ -40,11 +42,15 @@ abstract class CipherDecryptor {
 /// AES-256-GCM Encryptor
 class _AesGcmEncryptor implements CipherEncryptor {
   final GCMBlockCipher _cipher;
+  final Uint8List _key;
+  final Uint8List _iv;
   final List<Uint8List> _chunks = [];
   Uint8List? _aad;
 
   _AesGcmEncryptor(Uint8List key, Uint8List iv)
-      : _cipher = GCMBlockCipher(AESEngine()) {
+      : _key = Uint8List.fromList(key),
+        _iv = Uint8List.fromList(iv),
+        _cipher = GCMBlockCipher(AESEngine()) {
     _cipher.init(
       true, // encrypt
       AEADParameters(
@@ -86,9 +92,9 @@ class _AesGcmEncryptor implements CipherEncryptor {
       _cipher.init(
         true,
         AEADParameters(
-          KeyParameter(_cipher.underlyingCipher.registeredParameters!.parameters as Uint8List),
+          KeyParameter(_key),
           128,
-          (_cipher as dynamic).nonce as Uint8List,
+          _iv,
           _aad!,
         ),
       );

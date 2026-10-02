@@ -125,54 +125,49 @@ class MachineWallet {
 
     // Unlock keys
     if (_lockedKeys != null) {
-      await keys.unlockList(_lockedKeys!.cipher);
+      await keys.unlockList(Uint8List.fromList(_lockedKeys!.cipher));
     }
   }
 
   /// Export to buffer
   Future<Uint8List> toBuffer() async {
-    final packet = proto.MachineWalletMessage()
-      ..version = config!.version
-      ..ps = ps!
-      ..iv = iv!
-      ..auth = auth!
-      ..tag = tag!
-      ..cipher = cipher!;
-    
-    if (name != null) {
-      packet.name = name!;
-    }
-    
-    if (_lockedKeys != null) {
-      packet.keys = _lockedKeys;
-    }
+    final packet = proto.MachineWallet(
+      version: config!.version,
+      ps: ps,
+      iv: iv,
+      auth: auth,
+      tag: tag,
+      cipher: cipher,
+      name: name,
+      keys: _lockedKeys,
+    );
 
-    final message = proto.Message.machineWallet(packet);
-    return message.serialize();
+    final message = proto.Message(
+      type: proto.MessageType.MACHINE_WALLET,
+      machineWallet: packet,
+    );
+    return message.writeToBuffer();
   }
 
   /// Import from buffer
   Future<void> fromBuffer(Uint8List buffer) async {
-    final message = proto.Message.deserialize(buffer);
-    if (message.type != proto.MessageType.machineWallet) {
+    final message = proto.Message.fromBuffer(buffer);
+    if (message.type != proto.MessageType.MACHINE_WALLET || !message.hasMachineWallet()) {
       throw ArgumentError('Invalid message type');
     }
 
-    final wallet = message.getMachineWallet();
-    if (wallet == null) {
-      throw ArgumentError('No machine wallet');
-    }
+    final wallet = message.machineWallet;
 
     config = Config.machineWalletVersions[wallet.version];
     if (config == null) {
       throw ArgumentError('Unsupported version');
     }
 
-    ps = wallet.ps;
-    iv = wallet.iv;
-    auth = wallet.auth;
-    tag = wallet.tag;
-    cipher = wallet.cipher;
+    ps = Uint8List.fromList(wallet.ps);
+    iv = Uint8List.fromList(wallet.iv);
+    auth = Uint8List.fromList(wallet.auth);
+    tag = Uint8List.fromList(wallet.tag);
+    cipher = Uint8List.fromList(wallet.cipher);
     name = wallet.name;
     _lockedKeys = wallet.keys;
   }
@@ -183,27 +178,28 @@ class MachineWallet {
       throw StateError('Machine wallet locked');
     }
 
-    final packet = proto.WalletKeySecret()
-      ..version = config!.version
-      ..type = 'machine'
-      ..pubSeed = ps!
-      ..irv = irv!;
+    final packet = proto.WalletKeySecret(
+      version: config!.version,
+      type: 'machine',
+      pubSeed: ps,
+      irv: irv,
+    );
 
-    final message = proto.Message.keySecret(packet);
-    return message.serialize();
+    final message = proto.Message(
+      type: proto.MessageType.KEY_SECRET,
+      walletKeySecret: packet,
+    );
+    return message.writeToBuffer();
   }
 
   /// Set wallet from plaintext secret
   Future<void> setSecret(Uint8List buffer) async {
-    final message = proto.Message.deserialize(buffer);
-    if (message.type != proto.MessageType.keySecret) {
+    final message = proto.Message.fromBuffer(buffer);
+    if (message.type != proto.MessageType.KEY_SECRET || !message.hasWalletKeySecret()) {
       throw ArgumentError('Invalid message type');
     }
 
-    final packet = message.getKeySecret();
-    if (packet == null) {
-      throw ArgumentError('No secret key');
-    }
+    final packet = message.walletKeySecret;
 
     if (packet.type != 'machine') {
       throw ArgumentError('Not a machine wallet secret');
@@ -214,14 +210,14 @@ class MachineWallet {
       throw ArgumentError('Unsupported version');
     }
 
-    ps = packet.pubSeed;
+    ps = Uint8List.fromList(packet.pubSeed);
     iv = Rng.generate(config!.ivSize);
     auth = Rng.generate(config!.ivSize);
-    irv = packet.irv;
+    irv = Uint8List.fromList(packet.irv);
 
     // Unlock keys if we have locked keys data
     if (_lockedKeys != null) {
-      await keys.unlockList(_lockedKeys!.cipher);
+      await keys.unlockList(Uint8List.fromList(_lockedKeys!.cipher));
     }
   }
 
