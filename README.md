@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="data/logo.png" alt="bepqs Logo" width="400">
+  <img src="data/logo.png" alt="BePQS Logo" width="400">
 </p>
 
-<h1 align="center">bepqs Dart</h1>
+<h1 align="center">BePQS Dart</h1>
 
 <p align="center">
   <strong>Post-Quantum Cryptography Library for Dart</strong>
@@ -33,9 +33,9 @@ dart test
 
 ## About
 
-**bepqs Dart** is the Dart implementation of the bepqs cryptographic library, designed for the post-quantum era. It provides a complete suite of tools for secure key management, encryption, digital signatures, and access control — all while being resistant to attacks from both classical and quantum computers.
+**BePQS Dart** is the Dart implementation of the BePQS cryptographic library, designed for the post-quantum era. It provides a complete suite of tools for secure key management, encryption, digital signatures, and access control — all while being resistant to attacks from both classical and quantum computers.
 
-Built with security-first principles, bepqs combines battle-tested classical algorithms (X25519, Ed25519, X448, Ed448) with cutting-edge post-quantum cryptography (ML-KEM/Kyber768, ML-DSA/Dilithium) in a hybrid approach, ensuring your data remains secure today and in the quantum future.
+Built with security-first principles, BePQS combines battle-tested classical algorithms (X25519, Ed25519, X448, Ed448) with cutting-edge post-quantum cryptography (ML-KEM/Kyber768, ML-DSA/Dilithium) in a hybrid approach, ensuring your data remains secure today and in the quantum future.
 
 This Dart library is fully compatible with the [JavaScript version (hpjs)](../hpjs/) and [C version (hpc)](../hpc/).
 
@@ -373,7 +373,7 @@ await pb.decrypt(ciphertext);
 
 ## Configuration Versions
 
-bepqs uses versioned configurations for cryptographic agility:
+BePQS uses versioned configurations for cryptographic agility:
 
 ### Wallet Versions (10-12)
 - **v10**: SHA-256, AES-256-GCM
@@ -486,7 +486,7 @@ lib/src/proto/
 
 ## Credits
 
-**bepqs** is developed and maintained by:
+**BePQS** is developed and maintained by:
 
 - **Michael VERGOZ**
 - **Florian DELAVY**
