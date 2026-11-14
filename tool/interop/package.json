@@ -1,0 +1,8 @@
+{
+  "name": "bepqs-dart-interop",
+  "private": true,
+  "description": "Generate and check vectors against bepqs 1.3.2",
+  "dependencies": {
+    "bepqs": "1.3.2"
+  }
+}

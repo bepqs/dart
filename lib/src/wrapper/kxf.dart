@@ -43,39 +43,12 @@ class _HkdfInstance implements KxfInstance {
 
   @override
   Uint8List digest() {
-    // Concatenate all input key material
+    // Node bepqs names this KXF "hkdf", but the implementation is a single
+    // HMAC(salt, concatenated updates), not RFC 5869 extract-and-expand.
     final ikm = concatBytes(_chunks);
-    
-    // HKDF Extract
-    final prk = _extract(ikm);
-    
-    // HKDF Expand (we want 32 bytes output)
-    return _expand(prk, 32);
-  }
-
-  Uint8List _extract(Uint8List ikm) {
-    // PRK = HMAC-Hash(salt, IKM)
     final hmac = Hmac.create(_hashAlgo, _salt);
     hmac.update(ikm);
     return hmac.digest();
-  }
-
-  Uint8List _expand(Uint8List prk, int length) {
-    final hashLen = 32; // All our hashes are 256-bit
-    final n = (length + hashLen - 1) ~/ hashLen;
-    
-    final output = <int>[];
-    Uint8List t = Uint8List(0);
-    
-    for (var i = 1; i <= n; i++) {
-      final hmac = Hmac.create(_hashAlgo, prk);
-      hmac.update(t);
-      hmac.update(Uint8List.fromList([i]));
-      t = hmac.digest();
-      output.addAll(t);
-    }
-    
-    return Uint8List.fromList(output.sublist(0, length));
   }
 }
 
@@ -130,6 +103,9 @@ class Kxf {
     if (info != null) {
       instance.update(info);
     }
-    return instance.digest();
+    final out = instance.digest();
+    if (length == out.length) return out;
+    if (length < out.length) return Uint8List.sublistView(out, 0, length);
+    throw ArgumentError('bepqs hkdf returns ${out.length} bytes, asked for $length');
   }
 }

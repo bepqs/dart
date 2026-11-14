@@ -17,15 +17,14 @@ void main() {
       expect(key.config!.pqc, isTrue);
     });
 
-    test('Create and unlock non-PQC key (v12)', () async {
+    test('non-PQC key (v12) cannot unlock without X448', () async {
       final key = HybridKey();
       final irv = Rng.generate(64);
-      
-      await key.unlock('test', irv, 12);
-      
-      expect(key.id, isNotNull);
-      expect(key.config!.version, equals(12));
-      expect(key.config!.pqc, isFalse);
+
+      await expectLater(
+        key.unlock('test', irv, 12),
+        throwsA(isA<UnsupportedError>()),
+      );
     });
 
     test('Same seed produces same key', () async {
