@@ -88,17 +88,10 @@ class HybridKey {
       algos.add(algo);
     }
 
-    // Hash the nonce
-    final nh = Hash.init(config!.hash);
-    nh.update(Uint8List.fromList('${config!.version}'.codeUnits));
-    nh.update(Uint8List.fromList(nonceName.codeUnits));
-    nonce = nh.digest();
-
-    // Derive entropy with the nonce
-    final sh = Hmac.create(config!.hash, irv);
-    sh.update(nonce!);
-    sh.update(Uint8List.fromList(nonceName.codeUnits));
-    entropy = sh.digest();
+    // Hash the nonce, then derive the entropy with it
+    final seed = _seed(config!, nonceName, irv);
+    nonce = seed.nonce;
+    entropy = seed.entropy;
 
     // Prepare DRBG
     rand = await Drbg.create(config!.hash, entropy!, nonce!);
@@ -137,6 +130,52 @@ class HybridKey {
       hybridKeySecret: packet,
     );
     return message.writeToBuffer();
+  }
+
+  /// The secret that [unlock] with the same arguments, then [getSecret],
+  /// returns, without deriving the algorithm keys. A secret is all a voucher
+  /// carries, so this also works for the versions whose algorithms this
+  /// library cannot derive yet (X448 and Ed448, in versions 10 to 13).
+  ///
+  /// [nonceName] is the key's full name, as keys.js passes it
+  /// (`Keys.fullName`). Where [unlock] falls back to the default version for
+  /// an unknown [version], this throws [ArgumentError].
+  static Future<Uint8List> secretFor(String nonceName, Uint8List irv, int version) async {
+    final config = Config.keysWalletVersions[version];
+    if (config == null) {
+      throw ArgumentError('Unknown key version $version');
+    }
+    final seed = _seed(config, nonceName, irv);
+
+    final packet = proto.HybridKeySecret()
+      ..version = config.version
+      ..nonce = seed.nonce
+      ..entropy = seed.entropy;
+
+    final message = proto.Message(
+      type: proto.MessageType.HYBRID_KEY_SECRET,
+      hybridKeySecret: packet,
+    );
+    return message.writeToBuffer();
+  }
+
+  /// What a key is derived from: the nonce, a hash of the version and
+  /// [nonceName], and the entropy, an HMAC of the nonce and [nonceName] keyed
+  /// with [irv].
+  static ({Uint8List nonce, Uint8List entropy}) _seed(
+    KeysWalletVersion config,
+    String nonceName,
+    Uint8List irv,
+  ) {
+    final nh = Hash.init(config.hash);
+    nh.update(Uint8List.fromList('${config.version}'.codeUnits));
+    nh.update(Uint8List.fromList(nonceName.codeUnits));
+    final nonce = nh.digest();
+
+    final sh = Hmac.create(config.hash, irv);
+    sh.update(nonce);
+    sh.update(Uint8List.fromList(nonceName.codeUnits));
+    return (nonce: nonce, entropy: sh.digest());
   }
 
   /// Set the key from plaintext secret
