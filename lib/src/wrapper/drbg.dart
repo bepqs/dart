@@ -74,7 +74,6 @@ class Drbg {
     _k = kmac.digest().toList();
 
     // V = HMAC(K, V)
-    _v = _hmac().digest().toList();
     var vUpdate = _hmac();
     vUpdate.update(Uint8List.fromList(_v));
     _v = vUpdate.digest().toList();

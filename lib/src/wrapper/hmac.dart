@@ -1,6 +1,5 @@
 import 'dart:typed_data';
 import 'package:pointycastle/pointycastle.dart';
-import 'package:hashlib/hashlib.dart' as hashlib;
 import 'hash.dart';
 
 /// HMAC instance interface
@@ -35,16 +34,21 @@ class _Sha256Hmac implements HmacInstance {
   }
 }
 
-/// BLAKE2s-256 HMAC implementation using hashlib
+/// HMAC-BLAKE2s-256. Block size is 64 bytes, matching Node bepqs
+/// (crypto HMAC), not the keyed BLAKE2 MAC.
 class _Blake2s256Hmac implements HmacInstance {
-  final hashlib.Blake2sMAC _mac = hashlib.Blake2sMAC(32);
+  static const int _blockSize = 64;
   final Uint8List _key;
   final List<Uint8List> _chunks = [];
 
-  _Blake2s256Hmac(Uint8List key)
-      : _key = key.length <= 32
-            ? Uint8List.fromList(key)
-            : hashlib.Blake2s(32).convert(key).bytes;
+  _Blake2s256Hmac(Uint8List key) : _key = _processKey(key);
+
+  static Uint8List _processKey(Uint8List key) {
+    if (key.length > _blockSize) {
+      return Hash.digest('blake2s256', key);
+    }
+    return Uint8List.fromList(key);
+  }
 
   @override
   void update(Uint8List data) {
@@ -53,17 +57,27 @@ class _Blake2s256Hmac implements HmacInstance {
 
   @override
   Uint8List digest() {
-    var length = 0;
-    for (final chunk in _chunks) {
-      length += chunk.length;
+    final key = Uint8List(_blockSize);
+    key.setRange(0, _key.length, _key);
+
+    final innerPad = Uint8List(_blockSize);
+    final outerPad = Uint8List(_blockSize);
+    for (var i = 0; i < _blockSize; i++) {
+      innerPad[i] = key[i] ^ 0x36;
+      outerPad[i] = key[i] ^ 0x5c;
     }
-    final message = Uint8List(length);
-    var offset = 0;
+
+    final inner = Hash.init('blake2s256');
+    inner.update(innerPad);
     for (final chunk in _chunks) {
-      message.setRange(offset, offset + chunk.length, chunk);
-      offset += chunk.length;
+      inner.update(chunk);
     }
-    return _mac.by(_key).convert(message).bytes;
+    final innerDigest = inner.digest();
+
+    final outer = Hash.init('blake2s256');
+    outer.update(outerPad);
+    outer.update(innerDigest);
+    return outer.digest();
   }
 }
 

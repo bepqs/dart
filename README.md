@@ -35,9 +35,9 @@ dart test
 
 **BePQS Dart** is the Dart implementation of the BePQS cryptographic library, designed for the post-quantum era. It provides a complete suite of tools for secure key management, encryption, digital signatures, and access control — all while being resistant to attacks from both classical and quantum computers.
 
-Built with security-first principles, BePQS combines battle-tested classical algorithms (X25519, Ed25519, X448, Ed448) with cutting-edge post-quantum cryptography (ML-KEM/Kyber768, ML-DSA/Dilithium) in a hybrid approach, ensuring your data remains secure today and in the quantum future.
+HybridKey version 22 combines X25519 and Ed25519 with ML-KEM-768 (FIPS 203) and ML-DSA-65 (FIPS 204). ML-DSA signatures are deterministic: the hedged seed is 32 zero bytes, which is what `@noble/post-quantum` 0.2.1 does when `ml_dsa65.sign` is called without a random value. That is the noble build Node bepqs 1.3.2 uses.
 
-This Dart library is fully compatible with the [JavaScript version (hpjs)](../hpjs/) and [C version (hpc)](../hpc/).
+Given the same key name and IRV, a version 22 public export, a HybridSign over a message hash, and a Block version 11 KEY-mode ciphertext match Node bepqs 1.3.2. X448 and Ed448 are not implemented, so key versions 10–13 cannot be unlocked.
 
 ## Features
 
@@ -339,16 +339,16 @@ await pb.decrypt(ciphertext);
 | Algorithm | Type | Security Level | Post-Quantum |
 |-----------|------|----------------|--------------|
 | X25519 | ECDH | 128-bit | No |
-| X448 | ECDH | 224-bit | No |
-| ML-KEM (Kyber768) | KEM | 192-bit | Yes |
+| X448 | ECDH | 224-bit | No (not implemented) |
+| ML-KEM-768 (FIPS 203) | KEM | 192-bit | Yes |
 
 ### Digital Signatures
 
 | Algorithm | Type | Security Level | Post-Quantum |
 |-----------|------|----------------|--------------|
 | Ed25519 | EdDSA | 128-bit | No |
-| Ed448 | EdDSA | 224-bit | No |
-| ML-DSA (Dilithium65) | Lattice | 192-bit | Yes |
+| Ed448 | EdDSA | 224-bit | No (not implemented) |
+| ML-DSA-65 (FIPS 204) | Lattice | 192-bit | Yes |
 
 ### Symmetric Encryption
 
@@ -369,7 +369,7 @@ await pb.decrypt(ciphertext);
 | Algorithm | Type | Use Case |
 |-----------|------|----------|
 | Argon2id | Memory-hard KDF | Password hashing |
-| HKDF | Extract-and-Expand | Key derivation |
+| `hkdf` KXF | HMAC(salt, ikm) | Same construction as Node bepqs, not RFC 5869 |
 
 ## Configuration Versions
 
@@ -412,6 +412,25 @@ dart/
 ├── pubspec.yaml                     # Package configuration
 └── README.md                        # This file
 ```
+
+## Interop and vectors
+
+Node bepqs must be exactly 1.3.2. From `tool/interop`:
+
+```bash
+npm install
+node gen-vectors.js
+```
+
+That writes `test/vectors/interop-node-1.3.2.json` (public exports, one HybridSign over a fixed SHA-256 digest, and Block version 11 KEY mode, signed and unsigned, from key A to key B). `dart test test/interop_test.dart` checks those bytes, opens the Node blocks, and writes `test/vectors/dart-interop-out.json`. Check the Dart output with:
+
+```bash
+node tool/interop/verify-dart.js test/vectors/dart-interop-out.json
+```
+
+NIST ACVP subsets in `test/vectors/` are the first 10 ML-KEM-768 and ML-DSA-65 cases of each group from [usnistgov/ACVP-Server](https://github.com/usnistgov/ACVP-Server) `gen-val/json-files` (`ML-KEM-keyGen-FIPS203`, `ML-KEM-encapDecap-FIPS203`, `ML-DSA-keyGen-FIPS204`, `ML-DSA-sigGen-FIPS204`, `ML-DSA-sigVer-FIPS204`). They cover key generation, encapsulation and decapsulation (including implicit rejection), key checks, external and internal signing, HashML-DSA pre-hash, and external μ. Regenerate them only from those files; do not commit the full projections.
+
+`dart run tool/bench.dart` prints mean ML-KEM-768 and ML-DSA-65 timings.
 
 ## Testing
 
