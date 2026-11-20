@@ -1,17 +1,97 @@
+import 'dart:convert';
 import 'dart:typed_data';
 import 'config.dart';
 import 'hybrid_key.dart';
+import 'proto/packet.pb.dart' as proto;
+import 'wrapper/cipher.dart';
+import 'wrapper/hash.dart';
+
+/// Separates the serialized keys of a locked key list, as in `keys.js`.
+final _separator = Uint8List.fromList(utf8.encode('HP\n\n'));
+
+/// One key of a wallet's key list: what the list stores, not the key itself.
+class WalletKeyEntry {
+  const WalletKeyEntry({required this.name, required this.version, this.revoked = false});
+
+  /// The full name, `hyperproofK<version>://<name>:<position>`.
+  final String name;
+  final int version;
+  final bool revoked;
+}
 
 /// Keys manager for wallets
 /// Manages multiple HybridKeys with different versions
 class Keys {
   /// Reference to parent wallet (provides IRV)
   final dynamic wallet;
-  
+
   /// Map of key name to HybridKey
   final Map<String, HybridKey> list = {};
 
   Keys(this.wallet);
+
+  /// The full name of a key, as `keys.js` names it:
+  /// `hyperproofK<version>://<name>:<position>`.
+  static String fullName(String name, int version, [int position = 0]) =>
+      'hyperproofK$version://$name:$position';
+
+  /// The entries of a key list in the format the JS library writes, as
+  /// `fromWalletKeys()` in `keys.js`: `WalletKey` messages separated by
+  /// `HP\n\n`, encrypted with the wallet's cipher under a hash of its IRV.
+  /// Only the names are read; no key is derived. An absent or empty list
+  /// reads as no entries. Throws [StateError] when the wallet is locked.
+  ///
+  /// This library's own writers ([lockList], [toWalletKeys]) do not write this
+  /// format yet, so a list they wrote does not read here.
+  Future<List<WalletKeyEntry>> fromWalletKeys(proto.WalletKeys? locked) async {
+    final irv = wallet.irv as Uint8List?;
+    if (irv == null || irv.isEmpty) {
+      throw StateError('Wallet is locked');
+    }
+    if (locked == null || locked.cipher.isEmpty) {
+      return const [];
+    }
+
+    final config = wallet.config;
+    final plain = Cipher.decryptOneShot(
+      config.algo as String,
+      Hash.digest(config.hash as String, irv),
+      Uint8List.fromList(locked.iv),
+      Uint8List.fromList(locked.cipher),
+      Uint8List.fromList(locked.tag),
+      Uint8List.fromList(locked.auth),
+    );
+
+    final result = <WalletKeyEntry>[];
+    for (final part in _split(plain)) {
+      final key = proto.WalletKey.fromBuffer(part);
+      if (key.version > 0) {
+        result.add(WalletKeyEntry(name: key.name, version: key.version, revoked: key.revoked));
+      }
+    }
+    return result;
+  }
+
+  static List<Uint8List> _split(Uint8List buffer) {
+    final parts = <Uint8List>[];
+    var start = 0;
+    for (var i = 0; i + _separator.length <= buffer.length; i++) {
+      var match = true;
+      for (var j = 0; j < _separator.length; j++) {
+        if (buffer[i + j] != _separator[j]) {
+          match = false;
+          break;
+        }
+      }
+      if (match) {
+        parts.add(Uint8List.sublistView(buffer, start, i));
+        start = i + _separator.length;
+        i = start - 1;
+      }
+    }
+    parts.add(Uint8List.sublistView(buffer, start));
+    return parts;
+  }
 
   /// Unlock/derive a key by name and version
   Future<HybridKey> unlock(String name, [int? version]) async {
