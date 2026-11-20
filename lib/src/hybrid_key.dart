@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 import 'config.dart';
 import 'proto/packet.pb.dart' as proto;
@@ -168,13 +169,13 @@ class HybridKey {
     Uint8List irv,
   ) {
     final nh = Hash.init(config.hash);
-    nh.update(Uint8List.fromList('${config.version}'.codeUnits));
-    nh.update(Uint8List.fromList(nonceName.codeUnits));
+    nh.update(Uint8List.fromList(utf8.encode('${config.version}')));
+    nh.update(Uint8List.fromList(utf8.encode(nonceName)));
     final nonce = nh.digest();
 
     final sh = Hmac.create(config.hash, irv);
     sh.update(nonce);
-    sh.update(Uint8List.fromList(nonceName.codeUnits));
+    sh.update(Uint8List.fromList(utf8.encode(nonceName)));
     return (nonce: nonce, entropy: sh.digest());
   }
 

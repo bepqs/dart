@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:bepqs/bepqs.dart';
+import 'package:bepqs/proto.dart' as proto;
 import 'package:test/test.dart';
 
 Uint8List _hex(String value) {
@@ -41,6 +42,25 @@ void main() {
 
       expect(await HybridKey.secretFor(name, irv, entry.key), equals(await key.getSecret()), reason: name);
     }
+  });
+
+  test('names that differ only above U+00FF give different secrets', () async {
+    // The low byte of U+0276 is the "v" of pods1-dev.
+    final irv = Uint8List.fromList(List.generate(64, (i) => i));
+    final dev = await HybridKey.secretFor(Keys.fullName('pods1-dev', 22), irv, 22);
+    final other = await HybridKey.secretFor(Keys.fullName('pods1-deɶ', 22), irv, 22);
+
+    expect(other, isNot(equals(dev)));
+  });
+
+  test('a secret read through package:bepqs/proto.dart has its three fields', () async {
+    final irv = Uint8List.fromList(List.generate(64, (i) => i));
+    final message = proto.Message.fromBuffer(await HybridKey.secretFor(Keys.fullName('pods1-dev', 22), irv, 22));
+    final secret = message.hybridKeySecret;
+
+    expect(secret.hasVersion(), isTrue);
+    expect(secret.hasNonce(), isTrue);
+    expect(secret.hasEntropy(), isTrue);
   });
 
   test('secretFor refuses an unknown version', () async {

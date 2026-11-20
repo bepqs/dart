@@ -108,7 +108,7 @@ class HybridKeySecret extends $pb.GeneratedMessage {
   }
 
   @$pb.TagNumber(3)
-  $core.bool hasEntropy() => $_has(3);
+  $core.bool hasEntropy() => $_has(2);
   @$pb.TagNumber(3)
   void clearEntropy() => clearField(3);
 }

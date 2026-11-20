@@ -6,8 +6,10 @@
  *
  * Fixed inputs:
  *   irv   = the 64 bytes 0x00 .. 0x3f
- *   names = hyperproofK<version>://<domain>:0 for the domains pods1-dev and
- *           example.org
+ *   names = hyperproofK<version>://<domain>:0 for the domains pods1-dev,
+ *           example.org and three non-ASCII ones: café, clé-日本-🔑 and
+ *           pods1-deɶ (whose last character's low byte is the "v" of
+ *           pods1-dev). The JS hashes names as UTF-8.
  */
 const fs = require('fs');
 const path = require('path');
@@ -28,7 +30,7 @@ const hex = (b) => Buffer.from(b).toString('hex');
   const versions = Object.keys(config.keysWalletVersions).map(Number).sort((a, b) => a - b);
   const vectors = [];
   for (const version of versions) {
-    for (const domain of ['pods1-dev', 'example.org']) {
+    for (const domain of ['pods1-dev', 'example.org', 'café', 'clé-日本-🔑', 'pods1-deɶ']) {
       const name = `hyperproofK${version}://${domain}:0`;
       const key = new bepqs.hybridKey();
       await key.unlock(name, irv, version);
