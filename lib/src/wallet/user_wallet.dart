@@ -161,7 +161,7 @@ class UserWallet {
 
         // Unlock keys
         if (_lockedKeys != null) {
-          await keys.unlockList(_lockedKeys!.cipher);
+          await keys.unlockList(Uint8List.fromList(_lockedKeys!.cipher));
         }
 
         return;
@@ -176,7 +176,7 @@ class UserWallet {
 
   /// Export to buffer
   Future<Uint8List> toBuffer() async {
-    final packet = proto.UserWalletMessage()
+    final packet = proto.UserWallet()
       ..version = config!.version
       ..ps = ps!;
     
@@ -195,45 +195,48 @@ class UserWallet {
     }
 
     if (_lockedKeys != null) {
-      packet.keys = _lockedKeys;
+      packet.keys = _lockedKeys!;
     }
 
-    final message = proto.Message.userWallet(packet);
-    return message.serialize();
+    final message = proto.Message(
+      type: proto.MessageType.USER_WALLET,
+      userWallet: packet,
+    );
+    return message.writeToBuffer();
   }
 
   /// Import from buffer
   Future<void> fromBuffer(Uint8List buffer) async {
-    final message = proto.Message.deserialize(buffer);
-    if (message.type != proto.MessageType.userWallet) {
+    final message = proto.Message.fromBuffer(buffer);
+    if (message.type != proto.MessageType.USER_WALLET) {
       throw ArgumentError('Invalid message type');
     }
 
-    final wallet = message.getUserWallet();
-    if (wallet == null) {
+    if (!message.hasUserWallet()) {
       throw ArgumentError('No user wallet');
     }
+    final wallet = message.userWallet;
 
     config = Config.userWalletVersions[wallet.version];
     if (config == null) {
       throw ArgumentError('Unsupported version');
     }
 
-    ps = wallet.ps;
-    name = wallet.name;
+    ps = Uint8List.fromList(wallet.ps);
+    name = wallet.hasName() ? wallet.name : null;
 
     _keyslots.clear();
     for (final ks in wallet.keyslot) {
       final slot = _PasswordSlot()
-        ..id = ks.id
-        ..iv = ks.iv
-        ..auth = ks.auth
-        ..tag = ks.tag
-        ..cipher = ks.cipher;
+        ..id = Uint8List.fromList(ks.id)
+        ..iv = Uint8List.fromList(ks.iv)
+        ..auth = Uint8List.fromList(ks.auth)
+        ..tag = Uint8List.fromList(ks.tag)
+        ..cipher = Uint8List.fromList(ks.cipher);
       _keyslots.add(slot);
     }
 
-    _lockedKeys = wallet.keys;
+    _lockedKeys = wallet.hasKeys() ? wallet.keys : null;
   }
 
   /// Get plaintext secret (sensitive!)
@@ -248,21 +251,24 @@ class UserWallet {
       ..pubSeed = ps!
       ..irv = irv!;
 
-    final message = proto.Message.keySecret(packet);
-    return message.serialize();
+    final message = proto.Message(
+      type: proto.MessageType.KEY_SECRET,
+      walletKeySecret: packet,
+    );
+    return message.writeToBuffer();
   }
 
   /// Set wallet from plaintext secret
   Future<void> setSecret(Uint8List buffer) async {
-    final message = proto.Message.deserialize(buffer);
-    if (message.type != proto.MessageType.keySecret) {
+    final message = proto.Message.fromBuffer(buffer);
+    if (message.type != proto.MessageType.KEY_SECRET) {
       throw ArgumentError('Invalid message type');
     }
 
-    final packet = message.getKeySecret();
-    if (packet == null) {
+    if (!message.hasWalletKeySecret()) {
       throw ArgumentError('No secret key');
     }
+    final packet = message.walletKeySecret;
 
     if (packet.type != 'user') {
       throw ArgumentError('Not a user wallet secret');
@@ -273,12 +279,12 @@ class UserWallet {
       throw ArgumentError('Unsupported version');
     }
 
-    ps = packet.pubSeed;
-    irv = packet.irv;
+    ps = Uint8List.fromList(packet.pubSeed);
+    irv = Uint8List.fromList(packet.irv);
 
     // Unlock keys if we have locked keys data
     if (_lockedKeys != null) {
-      await keys.unlockList(_lockedKeys!.cipher);
+      await keys.unlockList(Uint8List.fromList(_lockedKeys!.cipher));
     }
   }
 
