@@ -43,6 +43,15 @@ void main() {
     }
   });
 
+  test('names that differ only above U+00FF give different secrets', () async {
+    // The low byte of U+0276 is the "v" of pods1-dev.
+    final irv = Uint8List.fromList(List.generate(64, (i) => i));
+    final dev = await HybridKey.secretFor(Keys.fullName('pods1-dev', 22), irv, 22);
+    final other = await HybridKey.secretFor(Keys.fullName('pods1-deɶ', 22), irv, 22);
+
+    expect(other, isNot(equals(dev)));
+  });
+
   test('secretFor refuses an unknown version', () async {
     await expectLater(HybridKey.secretFor('example.org', Uint8List(64), 99), throwsArgumentError);
   });
