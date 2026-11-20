@@ -410,6 +410,84 @@ class WalletKeyPublic extends $pb.GeneratedMessage {
   $core.List<HybridKey> get keys => $_getList(0);
 }
 
+class WalletKey extends $pb.GeneratedMessage {
+  factory WalletKey({
+    $core.int? version,
+    $core.String? name,
+    $core.bool? revoked,
+  }) {
+    final $result = create();
+    if (version != null) {
+      $result.version = version;
+    }
+    if (name != null) {
+      $result.name = name;
+    }
+    if (revoked != null) {
+      $result.revoked = revoked;
+    }
+    return $result;
+  }
+  WalletKey._() : super();
+  factory WalletKey.fromBuffer($core.List<$core.int> i, [$pb.ExtensionRegistry r = $pb.ExtensionRegistry.EMPTY]) => create()..mergeFromBuffer(i, r);
+  factory WalletKey.fromJson($core.String i, [$pb.ExtensionRegistry r = $pb.ExtensionRegistry.EMPTY]) => create()..mergeFromJson(i, r);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(_omitMessageNames ? '' : 'WalletKey', createEmptyInstance: create)
+    ..a<$core.int>(1, _omitFieldNames ? '' : 'version', $pb.PbFieldType.O3)
+    ..aOS(2, _omitFieldNames ? '' : 'name')
+    ..aOB(3, _omitFieldNames ? '' : 'revoked')
+    ..hasRequiredFields = false
+  ;
+
+  @$core.Deprecated(
+  'Using this can add significant overhead to your binary. '
+  'Use [GeneratedMessageGenericExtensions.deepCopy] instead. '
+  'Will be removed in next major version')
+  WalletKey clone() => WalletKey()..mergeFromMessage(this);
+  @$core.Deprecated(
+  'Using this can add significant overhead to your binary. '
+  'Use [GeneratedMessageGenericExtensions.rebuild] instead. '
+  'Will be removed in next major version')
+  WalletKey copyWith(void Function(WalletKey) updates) => super.copyWith((message) => updates(message as WalletKey)) as WalletKey;
+
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static WalletKey create() => WalletKey._();
+  WalletKey createEmptyInstance() => create();
+  static $pb.PbList<WalletKey> createRepeated() => $pb.PbList<WalletKey>();
+  @$core.pragma('dart2js:noInline')
+  static WalletKey getDefault() => _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<WalletKey>(create);
+  static WalletKey? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.int get version => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set version($core.int v) { $_setSignedInt32(0, v); }
+  @$pb.TagNumber(1)
+  $core.bool hasVersion() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearVersion() => clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get name => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set name($core.String v) { $_setString(1, v); }
+  @$pb.TagNumber(2)
+  $core.bool hasName() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearName() => clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.bool get revoked => $_getBF(2);
+  @$pb.TagNumber(3)
+  set revoked($core.bool v) { $_setBool(2, v); }
+  @$pb.TagNumber(3)
+  $core.bool hasRevoked() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearRevoked() => clearField(3);
+}
+
 class WalletKeys extends $pb.GeneratedMessage {
   factory WalletKeys({
     $core.List<$core.int>? iv,

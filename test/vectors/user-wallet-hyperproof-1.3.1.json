@@ -1,0 +1,44 @@
+{
+  "generator": {
+    "package": "hyperproof",
+    "version": "1.3.1",
+    "generated": "2026-11-17"
+  },
+  "note": "User wallets made by Kipmi ID's hyperproof 1.3.1 (the same lib/ as npm bepqs 1.3.2). secret is the wallet's getSecret(); keys is its key list as keys.js stores it.",
+  "userWallet": [
+    {
+      "version": 11,
+      "buffer": "CARyiwIICxIQ5BNVnyBpcJYFfPVywJEy8xqAAQoG62kpn0V1EhCvjh27UXlpcpKFnBU+NfyUGhAvz9D7Z2U2htW1YgivJSw9IhC1xYlV7dLZk9XjZQrQ8rigKkC0co8yVmdO2H/tbTvtfHv7C/2RdWdyj+7BRoJOgyGM/k0utgzwKCW/yeypsxhW7srX+dMYd3JjU1Z5qHgH1Z7VInIKEFw4x9H65NowWxNbyEyri0ESENc8K13NvWTPjK+LFLvXOQIaEH1OQOSEiCCuJvHH5wUpjhsiOttWATRWb1HgcUa/jDaHMLJEFVgtYMRyU9fkzk1rbhnoJ3qgXpQqwnOXUhEKUuoqLTv19IP7FpPeNSY=",
+      "secret": "0802625c080b1204757365721a10e413559f20697096057cf572c09132f32240717c84e6088cb536e1ad08ed8096abcc7a2400ff3c793f9b138cb2851357d9d6959462ec1d452ca38778e22e0bdc6617ff03271686fb1499788b0fe5903381a0",
+      "keys": [
+        {
+          "name": "hyperproofK12://_wk:0",
+          "version": 12,
+          "revoked": false
+        },
+        {
+          "name": "hyperproofK22://_wk:0",
+          "version": 22,
+          "revoked": false
+        }
+      ]
+    },
+    {
+      "version": 11,
+      "buffer": "CARyiwIICxIQQ9yC2ASnkO7fboH0D9n6UhqAAQoGeZyizXniEhBTt3VeDXVOsbfXFGfr5i8eGhA+pKfPzF/Z+4hcztRCIbuHIhBNauDCbqG0KOUWZRC6HYaVKkCOs/O+8P4zLLYQiJAZQ2wbBx971ft0HMg+Isj/X2oIspFgLXF8wsUM6B3IXv7lJvboG/7opkRs85MtiEnol+WgInIKEBzwVdPinP7aYwSsa5OoVF4SEKdqgdNkmCGAOlFBSNORysoaEAvidhCd0jQPz0ehpXpuNe0iOqXIMnuP5ekFUnvhXuC2NnfFvNKFMatEVwzpLzapWyg7cAxk2hJNqm/Lzb75Rtc1vkjl6LVHUtGIA3M=",
+      "secret": "0802625c080b1204757365721a1043dc82d804a790eedf6e81f40fd9fa522240bb547d6808df0eb2b6b2b0951918602e768c1c919fd360b56d0bedae978ae7163c55340d4c2e9d3c103fb1b9d23411e5c6be9b53c954e94c7f91bd5573ae3f91",
+      "keys": [
+        {
+          "name": "hyperproofK12://_wk:0",
+          "version": 12,
+          "revoked": false
+        },
+        {
+          "name": "hyperproofK22://_wk:0",
+          "version": 22,
+          "revoked": false
+        }
+      ]
+    }
+  ]
+}

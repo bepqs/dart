@@ -1,0 +1,88 @@
+{
+  "bepqs": "1.3.2",
+  "wallets": [
+    {
+      "kind": "user",
+      "version": 11,
+      "irv": "926d6ce7e031de892865a77356b45507bdee34b5264e51e4069d34bdfdff6845617cf816a1c8e5c2644c8c7bbdd4591964dc46912bcdaa8330e2d78678231100",
+      "buffer": "CARykAIICxIQGjhQRh0cKmukhwN2gwJm7iL5AQoQKjTVEU1JNzGE3HBdx+OL7RIQhG5s/K8N50mOdclIMQzBZxoQUOEiezcl5JsSrKuJxRuG3iLAAYXn0exS/MQDAVwiYr/Ezu6R8gzAa9R9SFkhiKDmDnhDWxcJQVR/vEpruaPpK9Wp+slsKj/Fiv8izGR/yXYBXTaUu+0s0XjYItN+bUCz7qDaeSqOLhiGzDiOfSEAzaKAgucyZtQiUhnymnHuOsA3MABKL49QfZi8fFij+l94gBYISJ7BlrAWpNccVxi0zOKXKXFVOc7MHUM9GR6F9c12J2TU5ThIbimXN8Vbcf1gH1pTgUcAJE61id/1iJVFWWMK0w==",
+      "keys": [
+        {
+          "name": "hyperproofK22://main:0",
+          "version": 22,
+          "revoked": false
+        },
+        {
+          "name": "hyperproofK10://main:0",
+          "version": 10,
+          "revoked": true
+        },
+        {
+          "name": "hyperproofK12://_wk:1",
+          "version": 12,
+          "revoked": false
+        },
+        {
+          "name": "hyperproofK12://_wk:3",
+          "version": 12,
+          "revoked": true
+        },
+        {
+          "name": "hyperproofK10://pods1-dev:0",
+          "version": 10,
+          "revoked": false
+        },
+        {
+          "name": "hyperproofK22://pods1-dev:0",
+          "version": 22,
+          "revoked": false
+        }
+      ]
+    },
+    {
+      "kind": "machine",
+      "version": 11,
+      "irv": "f3d408db38c54874bb2e59afe67c4886fb2bf59bc7e9ee7949929bbfd01fa241dfae6d8eccdea267b97a2e023c6da6e179ec792714428d1dea33dfd539de736227471ef494687d00044d9775b54d25ea9466d9c84837d1aa49dfcae554277e86e8b2b0186e2ff7e81d29b0d562b8a5bf16e3fa374e710f28ba912d23842b90a1",
+      "buffer": "CANqyQMICxIQ87h76MZQoOBlgjr2EKrCPxoQ6Rn77YH8fVBhwSgnixuYdyIQLi7ztG16bkmShu5ejVSDGSoQsaqmV7GGNHW/woFk4RCCCDKAAaQ+LXw5L6r5nxQL0ywmj2A2Wr4vW8Te+t1Q0HBRcZIGQzx7T7cOkeXmPT+cVYEPuLK4Lri72ptsUvOQKR/zWVUz/QZgN7nYl5fMdmUcBIbUAeCRavTyKvZxGiZPmXYVQxrifokxzBI2dlPoDkjbfyDB0K4zgcKOGTYn0a7M+Rt/OvkBChBdJZUOflXZGuG4hhqgUueAEhBqUaEgwDfhxcqREfqxddqlGhAaeGZaPERz6YgtaNpD5nqZIsAB8O0DNy1HeOhgQrzmY3g3KB0AQFZlnxqPMLXqQePLsJ/0DP2H9RzDwUsHsz2+qlKJYs5yo1GdOwSXFWsfnGevBEmuuKBKKo+gpuDb3pBb6L33Yv+Tnj2vogU3hkKUu81TIua0y1lOrkaA03c192aC2vI1noFQZWmZqH8vmYcLsWYIZV5D4ON1C1LFps9U8l/BFnq5NFzhJGWFI/BkbR//MaA6wMhDgGsSHNQGQRQCnWqGztMqdIUUrHGEXeYtrr/F",
+      "keys": [
+        {
+          "name": "hyperproofK22://main:0",
+          "version": 22,
+          "revoked": false
+        },
+        {
+          "name": "hyperproofK10://main:0",
+          "version": 10,
+          "revoked": true
+        },
+        {
+          "name": "hyperproofK12://_wk:1",
+          "version": 12,
+          "revoked": false
+        },
+        {
+          "name": "hyperproofK12://_wk:3",
+          "version": 12,
+          "revoked": true
+        },
+        {
+          "name": "hyperproofK10://pods1-dev:0",
+          "version": 10,
+          "revoked": false
+        },
+        {
+          "name": "hyperproofK22://pods1-dev:0",
+          "version": 22,
+          "revoked": false
+        }
+      ]
+    },
+    {
+      "kind": "user",
+      "version": 11,
+      "irv": "cf7d23829cc54b3e4d26643f5f1eeaf16607d5d4bb230169871f1cf12fe53f208a92e0a2802bd657550c0eab6ac7eff449d9859356b96345035d219079c85de9",
+      "buffer": "CARyOggLEhAlDEnHNXFnQDssTBEaGLKuIiQKEEQbGTCxFCqOrjzHSkXp5dcSECjkeNGT6GG+egbWgyczIQw=",
+      "keys": []
+    }
+  ]
+}
