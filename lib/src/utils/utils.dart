@@ -1,6 +1,8 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
-/// Converts various input types to Uint8List
+/// Converts various input types to Uint8List. A string becomes its UTF-8
+/// bytes, as `Buffer.from(string)` does in the JS library.
 Uint8List toBytes(dynamic input) {
   if (input == null) {
     return Uint8List(0);
@@ -12,7 +14,7 @@ Uint8List toBytes(dynamic input) {
     return Uint8List.fromList(input);
   }
   if (input is String) {
-    return Uint8List.fromList(input.codeUnits);
+    return Uint8List.fromList(utf8.encode(input));
   }
   throw ArgumentError('Cannot convert ${input.runtimeType} to Uint8List');
 }

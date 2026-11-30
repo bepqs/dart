@@ -422,7 +422,7 @@ npm install
 node gen-vectors.js
 ```
 
-`node gen-kdf.js` writes `test/vectors/kdf-node-1.3.2.json` (Argon2id over fixed passwords and salts), checked by `dart test test/kdf_test.dart`.
+`node gen-kdf.js` writes `test/vectors/kdf-node-1.3.2.json` (Argon2id over fixed passwords and salts), checked by `dart test test/kdf_test.dart`. `node gen-keyslot-keys.js` writes `test/vectors/keyslot-keys-node-1.3.2.json` (keyslot `getKey` over ASCII and non-ASCII names), checked by `test/keyslot_key_test.dart`.
 
 `node gen-vectors.js` writes `test/vectors/interop-node-1.3.2.json` (public exports, one HybridSign over a fixed SHA-256 digest, and Block version 11 KEY mode, signed and unsigned, from key A to key B). `dart test test/interop_test.dart` checks those bytes, opens the Node blocks, and writes `test/vectors/dart-interop-out.json`. Check the Dart output with:
 
