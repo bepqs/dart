@@ -251,8 +251,11 @@ class Keys {
 
   /// Derive every key in [locked] again, as `unlockList()` in `keys.js`.
   Future<void> unlockList(proto.WalletKeys? locked) async {
-    final items = await fromWalletKeys(locked);
+    // As keys.js: a locked wallet is refused first, then the list is
+    // emptied, so a list that does not decrypt leaves none.
+    _irv;
     list.clear();
+    final items = await fromWalletKeys(locked);
     for (final entry in items) {
       final key = HybridKey();
       await key.unlock(entry.name, _irv, entry.version);

@@ -2,7 +2,8 @@
 /**
  * Check a wallet written by test/wallet_key_list_test.dart: userWallet.js and
  * keys.js (bepqs 1.3.2) must open it with its password, read the same key list
- * (names, versions, revoked) and derive the same public keys Dart derived.
+ * (names in the same order, versions, revoked) and derive the same public keys
+ * Dart derived.
  *
  * Usage: node verify-dart-wallet-keys.js <dart-wallet-keys-out.json>
  */
@@ -27,8 +28,9 @@ const hex = (b) => Buffer.from(b).toString('hex');
   await wallet.fromBuffer(Buffer.from(doc.buffer, 'base64'));
   await wallet.unlock(doc.password);
 
-  const names = Object.keys(wallet.keys.list).sort();
-  const expected = doc.keys.map((k) => k.name).sort();
+  // Same names in the same order: keys.js re-saves the list in that order.
+  const names = Object.keys(wallet.keys.list);
+  const expected = doc.keys.map((k) => k.name);
   if (JSON.stringify(names) !== JSON.stringify(expected)) {
     throw new Error(`key list ${JSON.stringify(names)} != Dart ${JSON.stringify(expected)}`);
   }

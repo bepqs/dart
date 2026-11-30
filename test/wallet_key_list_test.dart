@@ -28,7 +28,8 @@ void main() {
     final wallet = await _open(data);
     final keys = (data['keys'] as List).cast<Map<String, dynamic>>();
 
-    expect(wallet.keys.entries.map((entry) => entry.name).toSet(), {for (final k in keys) k['name']});
+    // Same names in the same order: keys.js re-saves the list in that order.
+    expect(wallet.keys.entries.map((entry) => entry.name).toList(), [for (final k in keys) k['name']]);
     for (final k in keys) {
       final name = k['name'] as String;
       final version = k['version'] as int;
@@ -82,22 +83,22 @@ void main() {
     // And Dart reads it back the same.
     final copy = await _open({'buffer': base64Encode(await wallet.toBuffer()), 'password': data['password']});
     expect(
-      [for (final e in copy.keys.entries) '${e.name} ${e.version} ${e.revoked}']..sort(),
-      [for (final k in expected) '${k['name']} ${k['version']} ${k['revoked']}']..sort(),
+      [for (final e in copy.keys.entries) '${e.name} ${e.version} ${e.revoked}'],
+      [for (final k in expected) '${k['name']} ${k['version']} ${k['revoked']}'],
     );
   }, timeout: const Timeout(Duration(minutes: 2)));
 
   test('lock then unlock keeps every entry', () async {
     final data = _vector();
     final wallet = await _open(data);
-    final before = [for (final e in wallet.keys.entries) '${e.name} ${e.revoked}']..sort();
+    final before = [for (final e in wallet.keys.entries) '${e.name} ${e.revoked}'];
 
     await wallet.lock();
     expect(wallet.irv, isNull);
     expect(wallet.keys.list, isEmpty);
     await wallet.unlock(data['password'] as String);
 
-    expect([for (final e in wallet.keys.entries) '${e.name} ${e.revoked}']..sort(), before);
+    expect([for (final e in wallet.keys.entries) '${e.name} ${e.revoked}'], before);
   }, timeout: const Timeout(Duration(minutes: 2)));
 
   test('writes a key entry with the bytes keys.js writes', () async {
@@ -178,4 +179,15 @@ void main() {
     await expectLater(wallet.keys.toWalletKeys(), throwsStateError);
     await expectLater(wallet.keys.fromWalletKeys(locked), throwsStateError);
   });
+
+  test('a key list that does not decrypt leaves no keys, as keys.js', () async {
+    final data = _vector();
+    final wallet = await _open(data);
+    expect(wallet.keys.list, isNotEmpty);
+    final locked = await wallet.keys.toWalletKeys();
+    locked.tag = List.filled(locked.tag.length, 0);
+
+    await expectLater(wallet.keys.unlockList(locked), throwsA(anything));
+    expect(wallet.keys.list, isEmpty);
+  }, timeout: const Timeout(Duration(minutes: 2)));
 }
