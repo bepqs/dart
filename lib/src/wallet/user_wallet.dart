@@ -138,16 +138,15 @@ class UserWallet {
     return index == -1 ? null : _keyslots[index].id;
   }
 
+  /// Store the current key list in the wallet, as `save()` in
+  /// `userWallet.js`. Call it before [toBuffer] when keys changed.
+  Future<void> save() async {
+    _lockedKeys = await keys.toWalletKeys();
+  }
+
   /// Lock the wallet
   Future<void> lock() async {
-    // Save keys state
-    final keysData = await keys.lockList();
-    _lockedKeys = proto.WalletKeys()
-      ..iv = Rng.generate(16)
-      ..auth = Rng.generate(16)
-      ..cipher = keysData
-      ..tag = Uint8List(16);
-
+    _lockedKeys = await keys.lockList();
     irv = null;
   }
 
@@ -173,9 +172,7 @@ class UserWallet {
     );
 
     // Unlock keys
-    if (_lockedKeys != null) {
-      await keys.unlockList(Uint8List.fromList(_lockedKeys!.cipher));
-    }
+    await keys.unlockList(_lockedKeys);
   }
 
   /// Export to buffer
@@ -288,7 +285,7 @@ class UserWallet {
 
     // Unlock keys if we have locked keys data
     if (_lockedKeys != null) {
-      await keys.unlockList(Uint8List.fromList(_lockedKeys!.cipher));
+      await keys.unlockList(_lockedKeys);
     }
   }
 

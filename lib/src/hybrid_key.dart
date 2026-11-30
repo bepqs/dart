@@ -61,6 +61,9 @@ class HybridKey {
   /// Key name (for wallet storage)
   String? keyName;
 
+  /// Revoked in its wallet's key list: kept, but no longer used.
+  bool revoked = false;
+
   /// Build the key ID from all public keys
   Future<void> _buildId() async {
     final h = Hash.init(config!.hash);

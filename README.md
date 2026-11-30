@@ -251,15 +251,19 @@ await wallet.addPasswordBytes(bytes);      // Add raw bytes as a password (a pas
 wallet.removePassword(id);                 // Remove a password slot
 await wallet.searchPassword(password);     // The id of the password's slot, or null
 wallet.passwordCount;                      // Number of password slots
+await wallet.save();                       // Store the key list, before toBuffer
 await wallet.lock();                       // Lock wallet
 await wallet.unlock(password);             // Unlock with password
 await wallet.unlockBytes(bytes);           // Unlock with raw bytes
 await wallet.toBuffer();                   // Serialize
 await wallet.fromBuffer(buffer);           // Deserialize
 
-// Key management (same as MachineWallet)
-await wallet.keys.unlock(name, version);
-await wallet.keys.generateWorldKeys();     // Generate all world keys
+// Key management (same as MachineWallet). A key is derived from its full
+// name hyperproofK<version>://<name>:<position>, and the wallet stores the
+// list of names encrypted under a hash of the IRV, as keys.js does.
+await wallet.keys.unlock(name, version, position);
+await wallet.keys.generateWorldKeys();     // World keys, in the group _wk
+wallet.keys.entries;                       // Every listed key, derived or not
 ```
 
 ### Hybrid Key
@@ -425,7 +429,7 @@ npm install
 node gen-vectors.js
 ```
 
-`node gen-kdf.js` writes `test/vectors/kdf-node-1.3.2.json` (Argon2id over fixed passwords and salts), checked by `dart test test/kdf_test.dart`. `node gen-keyslot-keys.js` writes `test/vectors/keyslot-keys-node-1.3.2.json` (keyslot `getKey` over ASCII and non-ASCII names), checked by `test/keyslot_key_test.dart`. `node gen-user-wallet-passwords.js` writes `test/vectors/user-wallet-passwords-node-1.3.2.json` (user wallets with password slots: ASCII, non-ASCII and raw bytes), opened by `test/user_wallet_password_test.dart`; that test writes `test/vectors/dart-user-wallet-out.json`, checked with `node tool/interop/verify-dart-user-wallet.js test/vectors/dart-user-wallet-out.json`.
+`node gen-kdf.js` writes `test/vectors/kdf-node-1.3.2.json` (Argon2id over fixed passwords and salts), checked by `dart test test/kdf_test.dart`. `node gen-keyslot-keys.js` writes `test/vectors/keyslot-keys-node-1.3.2.json` (keyslot `getKey` over ASCII and non-ASCII names), checked by `test/keyslot_key_test.dart`. `node gen-user-wallet-passwords.js` writes `test/vectors/user-wallet-passwords-node-1.3.2.json` (user wallets with password slots: ASCII, non-ASCII and raw bytes), opened by `test/user_wallet_password_test.dart`; that test writes `test/vectors/dart-user-wallet-out.json`, checked with `node tool/interop/verify-dart-user-wallet.js test/vectors/dart-user-wallet-out.json`. `node gen-wallet-key-list.js` writes `test/vectors/wallet-key-list-node-1.3.2.json` (a wallet whose key list keys.js wrote, with every key's public export), used by `test/wallet_key_list_test.dart`; that test writes `test/vectors/dart-wallet-keys-out.json`, checked with `node tool/interop/verify-dart-wallet-keys.js test/vectors/dart-wallet-keys-out.json`.
 
 `node gen-vectors.js` writes `test/vectors/interop-node-1.3.2.json` (public exports, one HybridSign over a fixed SHA-256 digest, and Block version 11 KEY mode, signed and unsigned, from key A to key B). `dart test test/interop_test.dart` checks those bytes, opens the Node blocks, and writes `test/vectors/dart-interop-out.json`. Check the Dart output with:
 

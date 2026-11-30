@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'package:test/test.dart';
 import 'package:bepqs/src/wallet/machine_wallet.dart';
 import 'package:bepqs/src/config.dart';
+import 'package:bepqs/src/proto/packet.pb.dart' as proto;
 
 void main() {
   group('MachineWallet', () {
@@ -49,6 +50,25 @@ void main() {
       expect(wallet2.config!.version, equals(wallet1.config!.version));
       expect(wallet2.ps, equals(wallet1.ps));
       expect(wallet2.name, equals(wallet1.name));
+    });
+
+    test('An absent key list or name stays absent', () async {
+      final wallet = MachineWallet();
+      await wallet.create(11);
+      await wallet.save(Uint8List(32));
+      final saved = proto.Message.fromBuffer(await wallet.toBuffer());
+      final bare = saved.machineWallet
+        ..clearKeys()
+        ..clearName();
+      final buffer = proto.Message(type: proto.MessageType.MACHINE_WALLET, machineWallet: bare).writeToBuffer();
+
+      final copy = MachineWallet();
+      await copy.fromBuffer(buffer);
+      final again = proto.Message.fromBuffer(await copy.toBuffer()).machineWallet;
+
+      expect(copy.name, isNull);
+      expect(again.hasKeys(), isFalse);
+      expect(again.hasName(), isFalse);
     });
 
     test('Derive keys from wallet', () async {

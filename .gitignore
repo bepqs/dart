@@ -22,3 +22,4 @@ doc/api/
 tool/interop/node_modules/
 test/vectors/dart-interop-out.json
 test/vectors/dart-user-wallet-out.json
+test/vectors/dart-wallet-keys-out.json
