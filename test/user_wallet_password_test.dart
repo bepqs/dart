@@ -103,4 +103,27 @@ void main() {
     expect(await wallet.searchPassword('other'), isNull);
     expect(await wallet.searchPasswordBytes(Uint8List(32)), isNull);
   }, timeout: const Timeout(Duration(minutes: 2)));
+
+  test('a repeated slot id reads as one slot, as the JS keyslot map', () async {
+    final wallet = UserWallet();
+    await wallet.create(11);
+    final first = await wallet.addPassword('first');
+    final second = await wallet.addPassword('second');
+    final before = proto.Message.fromBuffer(await wallet.toBuffer());
+    await wallet.addPassword('first');
+    final again = proto.Message.fromBuffer(await wallet.toBuffer()).userWallet.keyslot.first;
+
+    // Node's map keeps the first position and the last slot for an id.
+    final message = proto.Message.fromBuffer(before.writeToBuffer());
+    message.userWallet.keyslot.add(again);
+    final copy = UserWallet();
+    await copy.fromBuffer(message.writeToBuffer());
+
+    expect(copy.passwordCount, 2);
+    final slots = proto.Message.fromBuffer(await copy.toBuffer()).userWallet.keyslot;
+    expect([for (final slot in slots) _hexOf(Uint8List.fromList(slot.id))], [_hexOf(first), _hexOf(second)]);
+    expect(slots.first.iv, again.iv);
+    await copy.unlock('first');
+    expect(copy.irv, equals(wallet.irv));
+  }, timeout: const Timeout(Duration(minutes: 2)));
 }

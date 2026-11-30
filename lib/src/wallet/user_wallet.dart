@@ -9,6 +9,12 @@ import '../wrapper/rng.dart';
 import '../wrapper/cipher.dart';
 
 /// User Wallet - Password-protected wallet with multiple keyslots
+///
+/// Each [addPassword], [searchPassword] and [unlock] (and their bytes
+/// variants) runs Argon2id once: synchronous and 128 MiB, so an app should
+/// run it off its UI isolate. `Isolate.run` copies the wallet it captures:
+/// return the wallet (or what you need from it, such as [toBuffer]) from the
+/// closure and use that, since the wallet you passed in does not change.
 class UserWallet {
   /// Entity type identifier
   final String type = 'user';
@@ -64,7 +70,9 @@ class UserWallet {
   Future<Uint8List> addPassword(String password) => addPasswordBytes(_utf8(password));
 
   /// [addPassword] with raw bytes, as `addPassword(buffer)` in JS: a passkey
-  /// PRF output opens the wallet this way.
+  /// PRF output opens the wallet this way. The web passes the 32-byte PRF
+  /// output; like `userWallet.js`, this takes any non-empty bytes, so checking
+  /// the length is up to the caller.
   Future<Uint8List> addPasswordBytes(Uint8List password) async {
     if (irv == null) {
       throw StateError('Wallet not created or locked');
@@ -150,10 +158,15 @@ class UserWallet {
     irv = null;
   }
 
-  /// Unlock the wallet with password
+  /// Unlock the wallet with [password] and derive every key its list names.
+  ///
+  /// Throws a [StateError] when the password opens no slot (`userWallet.js`
+  /// throws "Key not found"), and an [ArgumentError] for an empty password,
+  /// which Argon2id refuses (hash-wasm too).
   Future<void> unlock(String password) => unlockBytes(_utf8(password));
 
-  /// [unlock] with raw bytes.
+  /// [unlock] with raw bytes, such as a passkey PRF output. Throws a
+  /// [StateError] when they open no slot, and an [ArgumentError] when empty.
   Future<void> unlockBytes(Uint8List password) async {
     final secret = await _passwordSecret(password);
     final index = _indexOf(_slotId(secret));
@@ -234,7 +247,14 @@ class UserWallet {
         ..auth = Uint8List.fromList(ks.auth)
         ..tag = Uint8List.fromList(ks.tag)
         ..cipher = Uint8List.fromList(ks.cipher);
-      _keyslots.add(slot);
+      // As the JS keyslot map keyed by id: a repeated id keeps the first
+      // position and the last slot.
+      final existing = _indexOf(slot.id!);
+      if (existing == -1) {
+        _keyslots.add(slot);
+      } else {
+        _keyslots[existing] = slot;
+      }
     }
 
     _lockedKeys = wallet.hasKeys() ? wallet.keys : null;
