@@ -246,11 +246,14 @@ final wallet = UserWallet();
 
 // Methods
 await wallet.create(version);              // Create new wallet
-await wallet.addPassword(password);        // Add a password slot
+await wallet.addPassword(password);        // Add a password slot (the same password replaces its slot)
+await wallet.addPasswordBytes(bytes);      // Add raw bytes as a password (a passkey PRF output)
 wallet.removePassword(id);                 // Remove a password slot
-await wallet.searchPassword(password);     // Check if password exists
+await wallet.searchPassword(password);     // The id of the password's slot, or null
+wallet.passwordCount;                      // Number of password slots
 await wallet.lock();                       // Lock wallet
 await wallet.unlock(password);             // Unlock with password
+await wallet.unlockBytes(bytes);           // Unlock with raw bytes
 await wallet.toBuffer();                   // Serialize
 await wallet.fromBuffer(buffer);           // Deserialize
 
@@ -422,7 +425,7 @@ npm install
 node gen-vectors.js
 ```
 
-`node gen-kdf.js` writes `test/vectors/kdf-node-1.3.2.json` (Argon2id over fixed passwords and salts), checked by `dart test test/kdf_test.dart`. `node gen-keyslot-keys.js` writes `test/vectors/keyslot-keys-node-1.3.2.json` (keyslot `getKey` over ASCII and non-ASCII names), checked by `test/keyslot_key_test.dart`.
+`node gen-kdf.js` writes `test/vectors/kdf-node-1.3.2.json` (Argon2id over fixed passwords and salts), checked by `dart test test/kdf_test.dart`. `node gen-keyslot-keys.js` writes `test/vectors/keyslot-keys-node-1.3.2.json` (keyslot `getKey` over ASCII and non-ASCII names), checked by `test/keyslot_key_test.dart`. `node gen-user-wallet-passwords.js` writes `test/vectors/user-wallet-passwords-node-1.3.2.json` (user wallets with password slots: ASCII, non-ASCII and raw bytes), opened by `test/user_wallet_password_test.dart`; that test writes `test/vectors/dart-user-wallet-out.json`, checked with `node tool/interop/verify-dart-user-wallet.js test/vectors/dart-user-wallet-out.json`.
 
 `node gen-vectors.js` writes `test/vectors/interop-node-1.3.2.json` (public exports, one HybridSign over a fixed SHA-256 digest, and Block version 11 KEY mode, signed and unsigned, from key A to key B). `dart test test/interop_test.dart` checks those bytes, opens the Node blocks, and writes `test/vectors/dart-interop-out.json`. Check the Dart output with:
 

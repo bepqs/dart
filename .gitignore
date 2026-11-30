@@ -21,3 +21,4 @@ doc/api/
 # Interop harness
 tool/interop/node_modules/
 test/vectors/dart-interop-out.json
+test/vectors/dart-user-wallet-out.json

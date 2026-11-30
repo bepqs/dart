@@ -1,8 +1,9 @@
+import 'dart:convert';
 import 'dart:typed_data';
 import '../config.dart';
 import '../keys.dart';
 import '../proto/packet.pb.dart' as proto;
-import '../wrapper/hash.dart';
+import '../wrapper/hmac.dart';
 import '../wrapper/kdf.dart';
 import '../wrapper/rng.dart';
 import '../wrapper/cipher.dart';
@@ -49,30 +50,41 @@ class UserWallet {
     _keyslots.clear();
   }
 
-  /// Add a password to the wallet
-  Future<Uint8List> addPassword(String password) async {
+  /// The most password slots a wallet holds, as in `userWallet.js`.
+  static const maxPasswords = 65535;
+
+  /// Add a password to the wallet; returns the id of its slot.
+  ///
+  /// As `addPassword()` in `userWallet.js`: the slot secret is Argon2id over
+  /// the UTF-8 password salted with the public seed, the slot id is an HMAC
+  /// of the public seed keyed with that secret, and the secret encrypts the
+  /// IRV. A password therefore finds its slot in one KDF pass. A password
+  /// that is already in the wallet gets the same id, and its new slot
+  /// replaces the old one in place, as the JS keyslot map does.
+  Future<Uint8List> addPassword(String password) => addPasswordBytes(_utf8(password));
+
+  /// [addPassword] with raw bytes, as `addPassword(buffer)` in JS: a passkey
+  /// PRF output opens the wallet this way.
+  Future<Uint8List> addPasswordBytes(Uint8List password) async {
     if (irv == null) {
       throw StateError('Wallet not created or locked');
     }
 
+    final secret = await _passwordSecret(password);
     final slot = _PasswordSlot()
-      ..id = Rng.generate(config!.idSize)
+      ..id = _slotId(secret)
       ..iv = Rng.generate(config!.ivSize)
       ..auth = Rng.generate(config!.ivSize);
 
-    // Build the hash for KDF
-    final h = Hash.init(config!.hash);
-    h.update(ps!);
-    h.update(Uint8List.fromList(password.codeUnits));
-    final passwordHash = h.digest();
+    final existing = _indexOf(slot.id!);
+    if (existing == -1 && _keyslots.length >= maxPasswords) {
+      throw StateError('Too many passwords in the wallet');
+    }
 
-    // Derive key using Argon2id
-    final derivedKey = await Kdf.digest(config!.kdf, passwordHash, slot.id!);
-
-    // Cipher the IRV
+    // Cipher the IRV under the slot secret
     final result = Cipher.encryptOneShot(
       config!.algo,
-      derivedKey,
+      secret,
       slot.iv!,
       irv!,
       slot.auth!,
@@ -80,10 +92,36 @@ class UserWallet {
     slot.cipher = result.ciphertext;
     slot.tag = result.tag;
 
-    _keyslots.add(slot);
+    if (existing == -1) {
+      _keyslots.add(slot);
+    } else {
+      _keyslots[existing] = slot;
+    }
 
     return slot.id!;
   }
+
+  /// `PoS()` in `userWallet.js`: the KDF over the password, salted with the
+  /// public seed.
+  Future<Uint8List> _passwordSecret(Uint8List password) {
+    return Kdf.digest(config!.kdf, password, ps!);
+  }
+
+  static Uint8List _utf8(String text) => Uint8List.fromList(utf8.encode(text));
+
+  /// HMAC of the public seed keyed with the slot secret, cut to `idSize`.
+  Uint8List _slotId(Uint8List secret) {
+    final hmac = Hmac.create(config!.hash, secret)..update(ps!);
+    return Uint8List.fromList(hmac.digest().sublist(0, config!.idSize));
+  }
+
+  int _indexOf(Uint8List id) {
+    final idHex = _bytesToHex(id);
+    return _keyslots.indexWhere((slot) => _bytesToHex(slot.id!) == idHex);
+  }
+
+  /// How many password slots the wallet has (passwords and passkey PRFs).
+  int get passwordCount => _keyslots.length;
 
   /// Remove a password slot by ID
   void removePassword(Uint8List id) {
@@ -91,36 +129,13 @@ class UserWallet {
     _keyslots.removeWhere((s) => _bytesToHex(s.id!) == idHex);
   }
 
-  /// Search for a password in the wallet
-  Future<Uint8List?> searchPassword(String password) async {
-    for (final slot in _keyslots) {
-      try {
-        // Build the hash for KDF
-        final h = Hash.init(config!.hash);
-        h.update(ps!);
-        h.update(Uint8List.fromList(password.codeUnits));
-        final passwordHash = h.digest();
+  /// Search for a password in the wallet; returns the id of its slot, or null.
+  Future<Uint8List?> searchPassword(String password) => searchPasswordBytes(_utf8(password));
 
-        // Derive key
-        final derivedKey = await Kdf.digest(config!.kdf, passwordHash, slot.id!);
-
-        // Try to decipher
-        Cipher.decryptOneShot(
-          config!.algo,
-          derivedKey,
-          slot.iv!,
-          slot.cipher!,
-          slot.tag!,
-          slot.auth!,
-        );
-
-        return slot.id;
-      } catch (_) {
-        // Wrong password, try next slot
-        continue;
-      }
-    }
-    return null;
+  /// [searchPassword] with raw bytes.
+  Future<Uint8List?> searchPasswordBytes(Uint8List password) async {
+    final index = _indexOf(_slotId(await _passwordSecret(password)));
+    return index == -1 ? null : _keyslots[index].id;
   }
 
   /// Lock the wallet
@@ -137,41 +152,30 @@ class UserWallet {
   }
 
   /// Unlock the wallet with password
-  Future<void> unlock(String password) async {
-    for (final slot in _keyslots) {
-      try {
-        // Build the hash for KDF
-        final h = Hash.init(config!.hash);
-        h.update(ps!);
-        h.update(Uint8List.fromList(password.codeUnits));
-        final passwordHash = h.digest();
+  Future<void> unlock(String password) => unlockBytes(_utf8(password));
 
-        // Derive key
-        final derivedKey = await Kdf.digest(config!.kdf, passwordHash, slot.id!);
-
-        // Try to decipher
-        irv = Cipher.decryptOneShot(
-          config!.algo,
-          derivedKey,
-          slot.iv!,
-          slot.cipher!,
-          slot.tag!,
-          slot.auth!,
-        );
-
-        // Unlock keys
-        if (_lockedKeys != null) {
-          await keys.unlockList(Uint8List.fromList(_lockedKeys!.cipher));
-        }
-
-        return;
-      } catch (_) {
-        // Wrong password, try next slot
-        continue;
-      }
+  /// [unlock] with raw bytes.
+  Future<void> unlockBytes(Uint8List password) async {
+    final secret = await _passwordSecret(password);
+    final index = _indexOf(_slotId(secret));
+    if (index == -1) {
+      throw StateError('Invalid password');
     }
+    final slot = _keyslots[index];
 
-    throw StateError('Invalid password');
+    irv = Cipher.decryptOneShot(
+      config!.algo,
+      secret,
+      slot.iv!,
+      slot.cipher!,
+      slot.tag!,
+      slot.auth!,
+    );
+
+    // Unlock keys
+    if (_lockedKeys != null) {
+      await keys.unlockList(Uint8List.fromList(_lockedKeys!.cipher));
+    }
   }
 
   /// Export to buffer
