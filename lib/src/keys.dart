@@ -31,10 +31,6 @@ class Keys {
   /// Map of full key name to HybridKey
   final Map<String, HybridKey> list = {};
 
-  /// Listed keys this library cannot derive yet (an algorithm it lacks),
-  /// kept so that saving the wallet does not drop them.
-  final Map<String, WalletKeyEntry> unavailable = {};
-
   Keys(this.wallet);
 
   /// The full name of a key, as `keys.js` names it:
@@ -81,7 +77,6 @@ class Keys {
   /// Remove a key by name and version
   bool remove(String name, [int? version, int position = 0]) {
     final rname = fullName(name, version ?? Config.keysWalletDefaultVersion, position);
-    unavailable.remove(rname);
     final key = list.remove(rname);
     key?.lock();
     return key != null;
@@ -120,23 +115,17 @@ class Keys {
   }
 
   /// Derive the "world" keys (versions marked world and not deprecated) in
-  /// [group], skipping positions that are revoked. A version whose algorithm
-  /// this library lacks is listed in [unavailable] so it is still saved.
+  /// [group], skipping positions that are revoked.
   Future<List<int>> generateWorldKeys([String group = '_wk']) async {
     final created = <int>[];
     for (final config in Config.keysWalletVersions.values) {
       if (config.deprecated || !config.world) continue;
       var position = 0;
-      try {
-        HybridKey key;
-        do {
-          key = await unlock(group, config.version, position);
-          position++;
-        } while (key.revoked);
-      } on UnsupportedError {
-        final rname = fullName(group, config.version, position);
-        unavailable[rname] = WalletKeyEntry(name: rname, version: config.version);
-      }
+      HybridKey key;
+      do {
+        key = await unlock(group, config.version, position);
+        position++;
+      } while (key.revoked);
       created.add(config.version);
     }
     return created;
@@ -151,7 +140,7 @@ class Keys {
 
   /// The public keys to publish, as `getPublic()` in `keys.js`: every key
   /// that is not revoked, highest priority first, only [group]'s when given,
-  /// in a KEY_PUBLIC message. Keys this library cannot derive are left out.
+  /// in a KEY_PUBLIC message.
   ///
   /// At sign-up and restore, Kipmi ID's web makes the world keys in `_wk`
   /// (the webdriver's createUser) and in its FAB group (`kernel.config.fab.id`),
@@ -178,12 +167,10 @@ class Keys {
     return proto.Message(type: proto.MessageType.KEY_PUBLIC, walletKeyPublic: packet).writeToBuffer();
   }
 
-  /// Everything the list holds, derived or not.
+  /// Every key the list holds.
   List<WalletKeyEntry> get entries => [
     for (final entry in list.entries)
       WalletKeyEntry(name: entry.key, version: entry.value.config!.version, revoked: entry.value.revoked),
-    for (final entry in unavailable.entries)
-      if (!list.containsKey(entry.key)) entry.value,
   ];
 
   /// The encrypted list of key names to store in the wallet, as
@@ -259,7 +246,6 @@ class Keys {
     lock();
     final locked = await toWalletKeys();
     list.clear();
-    unavailable.clear();
     return locked;
   }
 
@@ -267,18 +253,13 @@ class Keys {
   Future<void> unlockList(proto.WalletKeys? locked) async {
     final items = await fromWalletKeys(locked);
     list.clear();
-    unavailable.clear();
     for (final entry in items) {
-      try {
-        final key = HybridKey();
-        await key.unlock(entry.name, _irv, entry.version);
-        key
-          ..keyName = entry.name
-          ..revoked = entry.revoked;
-        list[entry.name] = key;
-      } on UnsupportedError {
-        unavailable[entry.name] = entry;
-      }
+      final key = HybridKey();
+      await key.unlock(entry.name, _irv, entry.version);
+      key
+        ..keyName = entry.name
+        ..revoked = entry.revoked;
+      list[entry.name] = key;
     }
   }
 
@@ -306,19 +287,16 @@ class Keys {
   /// Get human-readable explanation
   List<String> explain() {
     final lines = <String>[];
-    if (list.isEmpty && unavailable.isEmpty) {
+    if (list.isEmpty) {
       return lines;
     }
 
-    lines.add('Keys (${list.length + unavailable.length}):');
+    lines.add('Keys (${list.length}):');
     for (final entry in list.entries) {
       lines.add('  - ${entry.key}${entry.value.revoked ? ' (revoked)' : ''}');
       for (final line in entry.value.explain()) {
         lines.add('    $line');
       }
-    }
-    for (final name in unavailable.keys) {
-      lines.add('  - $name (not derived: algorithm not available)');
     }
     return lines;
   }

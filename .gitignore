@@ -24,3 +24,4 @@ test/vectors/dart-interop-out.json
 test/vectors/dart-user-wallet-out.json
 test/vectors/dart-wallet-keys-out.json
 test/vectors/dart-pin-blocks-out.json
+test/vectors/dart-curve448-out.json

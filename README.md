@@ -37,7 +37,7 @@ dart test
 
 HybridKey version 22 combines X25519 and Ed25519 with ML-KEM-768 (FIPS 203) and ML-DSA-65 (FIPS 204). ML-DSA signatures are deterministic: the hedged seed is 32 zero bytes, which is what `@noble/post-quantum` 0.2.1 does when `ml_dsa65.sign` is called without a random value. That is the noble build Node bepqs 1.3.2 uses.
 
-Given the same key name and IRV, a version 22 public export, a HybridSign over a message hash, and a Block version 11 KEY-mode ciphertext match Node bepqs 1.3.2. X448 and Ed448 are not implemented, so key versions 10–13 cannot be unlocked.
+Given the same key name and IRV, a version 22 public export, a HybridSign over a message hash, and a Block version 11 KEY-mode ciphertext match Node bepqs 1.3.2. So do versions 10–13 (X25519 + X448 + Ed448 + Ed25519): X448 and Ed448 are pure-Dart code copied from x448_dart and flutter_ed448 (`lib/src/third_party/`, licences in `LICENSE`). That code is not constant-time.
 
 ## Features
 
@@ -263,7 +263,7 @@ await wallet.fromBuffer(buffer);           // Deserialize
 // list of names encrypted under a hash of the IRV, as keys.js does.
 await wallet.keys.unlock(name, version, position);
 await wallet.keys.generateWorldKeys();     // World keys, in the group _wk
-wallet.keys.entries;                       // Every listed key, derived or not
+wallet.keys.entries;                       // Every listed key
 await wallet.keys.getPublic(group);        // KEY_PUBLIC message (group optional)
 ```
 
@@ -348,7 +348,7 @@ await pb.decrypt(ciphertext);
 | Algorithm | Type | Security Level | Post-Quantum |
 |-----------|------|----------------|--------------|
 | X25519 | ECDH | 128-bit | No |
-| X448 | ECDH | 224-bit | No (not implemented) |
+| X448 | ECDH | 224-bit | No (vendored, not constant-time) |
 | ML-KEM-768 (FIPS 203) | KEM | 192-bit | Yes |
 
 ### Digital Signatures
@@ -356,7 +356,7 @@ await pb.decrypt(ciphertext);
 | Algorithm | Type | Security Level | Post-Quantum |
 |-----------|------|----------------|--------------|
 | Ed25519 | EdDSA | 128-bit | No |
-| Ed448 | EdDSA | 224-bit | No (not implemented) |
+| Ed448 | EdDSA | 224-bit | No (vendored, not constant-time) |
 | ML-DSA-65 (FIPS 204) | Lattice | 192-bit | Yes |
 
 ### Symmetric Encryption
@@ -431,7 +431,7 @@ npm install
 node gen-vectors.js
 ```
 
-`node gen-kdf.js` writes `test/vectors/kdf-node-1.3.2.json` (Argon2id over fixed passwords and salts), checked by `dart test test/kdf_test.dart`. `node gen-keyslot-keys.js` writes `test/vectors/keyslot-keys-node-1.3.2.json` (keyslot `getKey` over ASCII and non-ASCII names), checked by `test/keyslot_key_test.dart`. `node gen-user-wallet-passwords.js` writes `test/vectors/user-wallet-passwords-node-1.3.2.json` (user wallets with password slots: ASCII, non-ASCII and raw bytes), opened by `test/user_wallet_password_test.dart`; that test writes `test/vectors/dart-user-wallet-out.json`, checked with `node tool/interop/verify-dart-user-wallet.js test/vectors/dart-user-wallet-out.json`. `node gen-wallet-key-list.js` writes `test/vectors/wallet-key-list-node-1.3.2.json` (a wallet whose key list keys.js wrote, with every key's public export), used by `test/wallet_key_list_test.dart`; that test writes `test/vectors/dart-wallet-keys-out.json`, checked with `node tool/interop/verify-dart-wallet-keys.js test/vectors/dart-wallet-keys-out.json`. `node gen-pin-blocks.js` writes `test/vectors/pin-blocks-node-1.3.2.json` (PIN blocks from recovery phrases: English, Japanese, with a context, bound to a wallet), opened by `test/pin_block_interop_test.dart`; that test writes `test/vectors/dart-pin-blocks-out.json`, checked with `node tool/interop/verify-dart-pin-blocks.js test/vectors/dart-pin-blocks-out.json`. `node gen-key-public.js` writes `test/vectors/key-public-node-1.3.2.json` (what `getPublic()` publishes, for all keys and per group), checked by `test/key_public_test.dart`.
+`node gen-kdf.js` writes `test/vectors/kdf-node-1.3.2.json` (Argon2id over fixed passwords and salts), checked by `dart test test/kdf_test.dart`. `node gen-keyslot-keys.js` writes `test/vectors/keyslot-keys-node-1.3.2.json` (keyslot `getKey` over ASCII and non-ASCII names), checked by `test/keyslot_key_test.dart`. `node gen-user-wallet-passwords.js` writes `test/vectors/user-wallet-passwords-node-1.3.2.json` (user wallets with password slots: ASCII, non-ASCII and raw bytes), opened by `test/user_wallet_password_test.dart`; that test writes `test/vectors/dart-user-wallet-out.json`, checked with `node tool/interop/verify-dart-user-wallet.js test/vectors/dart-user-wallet-out.json`. `node gen-wallet-key-list.js` writes `test/vectors/wallet-key-list-node-1.3.2.json` (a wallet whose key list keys.js wrote, with every key's public export), used by `test/wallet_key_list_test.dart`; that test writes `test/vectors/dart-wallet-keys-out.json`, checked with `node tool/interop/verify-dart-wallet-keys.js test/vectors/dart-wallet-keys-out.json`. `node gen-pin-blocks.js` writes `test/vectors/pin-blocks-node-1.3.2.json` (PIN blocks from recovery phrases: English, Japanese, with a context, bound to a wallet), opened by `test/pin_block_interop_test.dart`; that test writes `test/vectors/dart-pin-blocks-out.json`, checked with `node tool/interop/verify-dart-pin-blocks.js test/vectors/dart-pin-blocks-out.json`. `node gen-key-public.js` writes `test/vectors/key-public-node-1.3.2.json` (what `getPublic()` publishes, for all keys and per group), checked by `test/key_public_test.dart`. `node gen-curve448.js` writes `test/vectors/curve448-node-1.3.2.json` (Ed448 and X448 from `@noble/curves`, key versions 10–13, a version 12 HybridSign and Block), checked by `test/curve448_interop_test.dart`; that test writes `test/vectors/dart-curve448-out.json`, checked with `node tool/interop/verify-dart-curve448.js test/vectors/dart-curve448-out.json`.
 
 `node gen-vectors.js` writes `test/vectors/interop-node-1.3.2.json` (public exports, one HybridSign over a fixed SHA-256 digest, and Block version 11 KEY mode, signed and unsigned, from key A to key B). `dart test test/interop_test.dart` checks those bytes, opens the Node blocks, and writes `test/vectors/dart-interop-out.json`. Check the Dart output with:
 
@@ -510,7 +510,8 @@ lib/src/proto/
 ## Dependencies
 
 - [pointycastle](https://pub.dev/packages/pointycastle) - AES-256-GCM, SHA-256, KECCAK-256
-- [cryptography](https://pub.dev/packages/cryptography) - X25519, Ed25519, X448, Ed448
+- [cryptography](https://pub.dev/packages/cryptography) - X25519, Ed25519
+- X448 from [x448_dart](https://pub.dev/packages/x448_dart) 0.2.0 (MIT) and Ed448 from [flutter_ed448](https://pub.dev/packages/flutter_ed448) 0.2.1 (BSD-3-Clause), copied into `lib/src/third_party/` (see the README there)
 - [hashlib](https://pub.dev/packages/hashlib) - BLAKE2s-256, Argon2id KDF (pure Dart, so it also runs in Flutter apps)
 
 ## Credits

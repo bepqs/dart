@@ -7,10 +7,6 @@ import 'package:test/test.dart';
 
 String _hexOf(Uint8List bytes) => bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
 
-/// Whether this library derives [version]'s algorithms (not X448 or Ed448).
-bool _derivable(int version) =>
-    !Config.keysWalletVersions[version]!.algos.any((algo) => algo == 'x448' || algo == 'ed448');
-
 Map<String, dynamic> _vector() {
   final file = File('test/vectors/wallet-key-list-node-1.3.2.json');
   expect(file.existsSync(), isTrue, reason: 'run tool/interop/gen-wallet-key-list.js');
@@ -37,13 +33,9 @@ void main() {
       final name = k['name'] as String;
       final version = k['version'] as int;
       final key = wallet.keys.list[name];
-      if (!_derivable(version)) {
-        expect(key, isNull, reason: name);
-        expect(wallet.keys.unavailable[name]?.version, version, reason: name);
-        continue;
-      }
       expect(key, isNotNull, reason: name);
-      expect(key!.revoked, k['revoked'], reason: name);
+      expect(key!.config!.version, version, reason: name);
+      expect(key.revoked, k['revoked'], reason: name);
       expect(key.keyName, name);
       expect(_hexOf(await key.toBuffer()), k['public'], reason: name);
     }
@@ -95,7 +87,7 @@ void main() {
     );
   }, timeout: const Timeout(Duration(minutes: 2)));
 
-  test('lock then unlock keeps every entry, derived or not', () async {
+  test('lock then unlock keeps every entry', () async {
     final data = _vector();
     final wallet = await _open(data);
     final before = [for (final e in wallet.keys.entries) '${e.name} ${e.revoked}']..sort();
