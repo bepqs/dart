@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'package:pointycastle/key_derivators/api.dart';
 import 'package:pointycastle/key_derivators/scrypt.dart';
 
-import 'argon2_stub.dart' if (dart.library.cli) 'argon2_vm.dart';
+import 'argon2.dart';
 
 /// KDF algorithm identifiers
 enum KdfAlgorithm {
@@ -35,7 +35,12 @@ class Kdf {
     return KdfAlgorithm.fromString(algo);
   }
 
-  /// Derive key using the specified algorithm
+  /// Derive key using the specified algorithm.
+  ///
+  /// Argon2id runs with Node bepqs' parameters (t=4, m=128 MiB, p=4): it is
+  /// synchronous and needs 128 MiB, so an app should call it off its UI
+  /// isolate (for example with `Isolate.run`). Like hash-wasm, it refuses an
+  /// empty password and a salt under 8 bytes ([ArgumentError]).
   static Future<Uint8List> digest(
     String algo,
     Uint8List password,
