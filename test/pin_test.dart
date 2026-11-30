@@ -30,6 +30,7 @@ void main() {
       // Note: PIN unlock doesn't throw, it just produces different key
       // Real verification happens at decryption time
       expect(pin.private_, isNotNull);
+      expect(pin.private_, isNot(equals(correctPrivate)));
     });
 
     test('Export and import PIN', () async {

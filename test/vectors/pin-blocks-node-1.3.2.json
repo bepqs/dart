@@ -1,0 +1,42 @@
+{
+ "bepqs": "1.3.2",
+ "plaintext": "7468652077616c6c6574207365637265742c206f7220616e79207061796c6f6164",
+ "vectors": [
+  {
+   "label": "english phrase",
+   "phrase": "abandon ability able about above absent absorb abstract absurd abuse access accident",
+   "context": null,
+   "irv": null,
+   "pin": "080eba0114080b1210c944604a905f77bfebad73fd5e4a4e8a",
+   "private": "906c860cfa3afa6181b93e62e16e4c059a9ad730cabf78c7bf717f14a48a8308",
+   "block": "080ba2015b080b1210865013b6a4023e0bcb0f0aa6451110231a10b86aa07b85d445f6e38800e63c263ec12210d1c9e8ccd4602bc966e86cc3cce0205232211364985bc0a0ff5d21c127c5b95b2398b9de7ee3f6cbc8c6dfc1694848512899b4"
+  },
+  {
+   "label": "japanese phrase",
+   "phrase": "あいこくしん　あいさつ　あいだ　あおぞら　あかちゃん　あきる　あけがた　あける　あこがれる　あさい　あさひ　あしあと",
+   "context": null,
+   "irv": null,
+   "pin": "080eba0114080b121005e973f5c109d4dfa12ab255ce67fef1",
+   "private": "d6285b639683e44ca4d130dc5369e2a67581a77f19a71040d50d45cafdb97264",
+   "block": "080ba2015b080b1210144e85cdbcb81f58c5495925d2ff96541a104080f1c27cf1c5f7e700c7285af9e51022109d2283424ccb7d3c3974855bfedca48032219d2911ef2453850f6df9ed6e88f39d67cbb2540dd42cdb091831dfae91b0e868c8"
+  },
+  {
+   "label": "with context",
+   "phrase": "abandon ability able about above absent absorb abstract absurd abuse access accident",
+   "context": "7265736375652d636f6e74657874",
+   "irv": null,
+   "pin": "080eba0114080b12108033d4422420d301ee177bf08af2dabb",
+   "private": "dd6abc94b9e4f0f788510d7168e24c4330087321ca27e3fd70a43a4aab892909",
+   "block": "080ba2015b080b121033e7b94c9e958ef08735d6f125e651f91a1052cc7655033ff553f84d8d06c7c8876f22109d42b661680306a81c301f76041d21ca3221ce4228db28b4605c9350aedf4fef73f3f5d011f5bf41bca22c0765cb1be1ce2f97"
+  },
+  {
+   "label": "bound to a wallet",
+   "phrase": "abandon ability able about above absent absorb abstract absurd abuse access accident",
+   "context": null,
+   "irv": "030a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bc",
+   "pin": "080eba0114080b12103ecaae8bc7a54a6563dd1fd16ba306fc",
+   "private": "e3ea9fcc5c7503c555a73d1160347584e8b9a31cbfa13c680396dd9db087b3a4",
+   "block": "080ba2015b080b12103ab770c6d52a2788db416037e5dbc9c41a10af93a0c2869fb8d82666852bad965e0b2210daa3f7b211d32df556cf9bd37c14f2c7322127bd68a3b72c9f60850ec19ad124fc733016ba3ec7152fe86e6b845ef516a31ccd"
+  }
+ ]
+}
