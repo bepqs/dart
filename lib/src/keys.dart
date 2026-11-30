@@ -5,27 +5,30 @@ import 'hybrid_key.dart';
 import 'proto/packet.pb.dart' as proto;
 import 'wrapper/cipher.dart';
 import 'wrapper/hash.dart';
+import 'wrapper/rng.dart';
 
-/// Separates the serialized keys of a locked key list, as in `keys.js`.
+/// Separates the serialized keys in the locked list, as in `keys.js`.
 final _separator = Uint8List.fromList(utf8.encode('HP\n\n'));
 
-/// One key of a wallet's key list: what the list stores, not the key itself.
+/// One key of a wallet's list: what is stored, not the key itself.
 class WalletKeyEntry {
   const WalletKeyEntry({required this.name, required this.version, this.revoked = false});
 
-  /// The full name, `hyperproofK<version>://<name>:<position>`.
+  /// `hyperproofK<version>://<name>:<position>`
   final String name;
   final int version;
   final bool revoked;
 }
 
-/// Keys manager for wallets
-/// Manages multiple HybridKeys with different versions
+/// Keys manager for wallets, as `keys.js` in the JS implementation.
+/// Every key is derived from the wallet's IRV and its full name
+/// `hyperproofK<version>://<name>:<position>`; the wallet stores only the
+/// list of names, encrypted under a hash of the IRV.
 class Keys {
-  /// Reference to parent wallet (provides IRV)
+  /// Reference to parent wallet (provides IRV and config)
   final dynamic wallet;
 
-  /// Map of key name to HybridKey
+  /// Map of full key name to HybridKey
   final Map<String, HybridKey> list = {};
 
   Keys(this.wallet);
@@ -35,19 +38,185 @@ class Keys {
   static String fullName(String name, int version, [int position = 0]) =>
       'hyperproofK$version://$name:$position';
 
+  Uint8List get _irv {
+    final irv = wallet.irv as Uint8List?;
+    if (irv == null || irv.isEmpty) {
+      throw StateError('Wallet is locked');
+    }
+    return irv;
+  }
+
+  /// Unlock/derive a key by name and version, from its full name
+  /// ([fullName]), as `unlock()` in `keys.js`.
+  Future<HybridKey> unlock(String name, [int? version, int position = 0]) async {
+    version ??= Config.keysWalletDefaultVersion;
+    if (Config.keysWalletVersions[version] == null) {
+      // keys.js dies here too (`config.version` of undefined); without this,
+      // HybridKey.unlock falls back to the default version under this name.
+      throw ArgumentError.value(version, 'version', 'Unknown key version');
+    }
+    final rname = fullName(name, version, position);
+
+    final existing = list[rname];
+    if (existing != null) {
+      return existing;
+    }
+
+    final key = HybridKey();
+    await key.unlock(rname, _irv, version);
+    key.keyName = rname;
+    list[rname] = key;
+    return key;
+  }
+
+  /// Get an existing key by name and version
+  HybridKey? get(String name, [int? version, int position = 0]) {
+    return list[fullName(name, version ?? Config.keysWalletDefaultVersion, position)];
+  }
+
+  /// Remove a key by name and version
+  bool remove(String name, [int? version, int position = 0]) {
+    final rname = fullName(name, version ?? Config.keysWalletDefaultVersion, position);
+    final key = list.remove(rname);
+    key?.lock();
+    return key != null;
+  }
+
+  /// Lock every key
+  void lock() {
+    for (final key in list.values) {
+      key.lock();
+    }
+  }
+
+  /// Get the key with highest priority
+  HybridKey? best() {
+    HybridKey? bestKey;
+    var bestPriority = -1;
+    for (final key in list.values) {
+      final config = key.config;
+      if (config == null || config.deprecated || key.revoked) continue;
+      if (config.priority > bestPriority) {
+        bestPriority = config.priority;
+        bestKey = key;
+      }
+    }
+    return bestKey;
+  }
+
+  /// Find a compatible key pair for agreement
+  ({HybridKey tx, HybridKey rx})? agreement(HybridKey receiver) {
+    for (final key in list.values) {
+      if (!key.revoked && key.config?.version == receiver.config?.version) {
+        return (tx: key, rx: receiver);
+      }
+    }
+    return null;
+  }
+
+  /// Derive the "world" keys (versions marked world and not deprecated) in
+  /// [group], skipping positions that are revoked.
+  Future<List<int>> generateWorldKeys([String group = '_wk']) async {
+    final created = <int>[];
+    for (final config in Config.keysWalletVersions.values) {
+      if (config.deprecated || !config.world) continue;
+      var position = 0;
+      HybridKey key;
+      do {
+        key = await unlock(group, config.version, position);
+        position++;
+      } while (key.revoked);
+      created.add(config.version);
+    }
+    return created;
+  }
+
+  /// The domain of a full key name: `hyperproofK22://fab.kipmi:0` → `fab.kipmi`,
+  /// as `parseProto()` in `keys.js`.
+  static String groupOf(String fullName) {
+    final rest = fullName.substring(fullName.indexOf('://') + 3);
+    return rest.split(':').first;
+  }
+
+  /// The public keys to publish, as `getPublic()` in `keys.js`: every key
+  /// that is not revoked, highest priority first, only [group]'s when given,
+  /// in a KEY_PUBLIC message.
+  ///
+  /// At sign-up and restore, Kipmi ID's web makes the world keys in `_wk`
+  /// (the webdriver's createUser) and in its FAB group (`kernel.config.fab.id`),
+  /// locks and unlocks the wallet, then sends `getPublic(fab.id)`. keys.js does
+  /// not set `keyName` on keys that `unlockList` derived, so its group filter
+  /// lets every key through and the web publishes both groups. This library
+  /// names those keys, so the filter applies: call `getPublic()` with no group
+  /// to send what the web sends.
+  Future<Uint8List> getPublic([String? group]) async {
+    // Highest priority first; equal priorities keep the list order, as the
+    // stable sort in JS does.
+    final keys = list.values.toList();
+    final ordered = [for (var i = 0; i < keys.length; i++) (i, keys[i])]
+      ..sort((a, b) {
+        final byPriority = (b.$2.config?.priority ?? 0).compareTo(a.$2.config?.priority ?? 0);
+        return byPriority != 0 ? byPriority : a.$1.compareTo(b.$1);
+      });
+    final packet = proto.WalletKeyPublic();
+    for (final (_, key) in ordered) {
+      if (key.revoked) continue;
+      if (group != null && key.keyName != null && groupOf(key.keyName!) != group) continue;
+      packet.keys.add(await key.pack());
+    }
+    return proto.Message(type: proto.MessageType.KEY_PUBLIC, walletKeyPublic: packet).writeToBuffer();
+  }
+
+  /// Every key the list holds.
+  List<WalletKeyEntry> get entries => [
+    for (final entry in list.entries)
+      WalletKeyEntry(name: entry.key, version: entry.value.config!.version, revoked: entry.value.revoked),
+  ];
+
+  /// The encrypted list of key names to store in the wallet, as
+  /// `toWalletKeys()` in `keys.js`.
+  Future<proto.WalletKeys> toWalletKeys() async {
+    final irv = _irv;
+    final config = wallet.config;
+    final packet = proto.WalletKeys(
+      iv: Rng.generate(config.ivSize as int),
+      auth: Rng.generate(config.ivSize as int),
+    );
+
+    final items = entries;
+    if (items.isEmpty) {
+      return packet;
+    }
+
+    final plain = BytesBuilder(copy: false);
+    for (final entry in items) {
+      // revoked only when true: keys.js leaves the field out otherwise.
+      plain.add(
+        proto.WalletKey(version: entry.version, name: entry.name, revoked: entry.revoked ? true : null).writeToBuffer(),
+      );
+      plain.add(_separator);
+    }
+
+    final result = Cipher.encryptOneShot(
+      config.algo as String,
+      Hash.digest(config.hash as String, irv),
+      Uint8List.fromList(packet.iv),
+      plain.takeBytes(),
+      Uint8List.fromList(packet.auth),
+    );
+    packet
+      ..tag = result.tag
+      ..cipher = result.ciphertext;
+    return packet;
+  }
+
   /// The entries of a key list in the format the JS library writes, as
   /// `fromWalletKeys()` in `keys.js`: `WalletKey` messages separated by
   /// `HP\n\n`, encrypted with the wallet's cipher under a hash of its IRV.
   /// Only the names are read; no key is derived. An absent or empty list
   /// reads as no entries. Throws [StateError] when the wallet is locked.
-  ///
-  /// This library's own writers ([lockList], [toWalletKeys]) do not write this
-  /// format yet, so a list they wrote does not read here.
   Future<List<WalletKeyEntry>> fromWalletKeys(proto.WalletKeys? locked) async {
-    final irv = wallet.irv as Uint8List?;
-    if (irv == null || irv.isEmpty) {
-      throw StateError('Wallet is locked');
-    }
+    final irv = _irv;
     if (locked == null || locked.cipher.isEmpty) {
       return const [];
     }
@@ -72,6 +241,31 @@ class Keys {
     return result;
   }
 
+  /// Lock every key and return the list to store, as `lockList()` in `keys.js`.
+  Future<proto.WalletKeys> lockList() async {
+    lock();
+    final locked = await toWalletKeys();
+    list.clear();
+    return locked;
+  }
+
+  /// Derive every key in [locked] again, as `unlockList()` in `keys.js`.
+  Future<void> unlockList(proto.WalletKeys? locked) async {
+    // As keys.js: a locked wallet is refused first, then the list is
+    // emptied, so a list that does not decrypt leaves none.
+    _irv;
+    list.clear();
+    final items = await fromWalletKeys(locked);
+    for (final entry in items) {
+      final key = HybridKey();
+      await key.unlock(entry.name, _irv, entry.version);
+      key
+        ..keyName = entry.name
+        ..revoked = entry.revoked;
+      list[entry.name] = key;
+    }
+  }
+
   static List<Uint8List> _split(Uint8List buffer) {
     final parts = <Uint8List>[];
     var start = 0;
@@ -93,145 +287,20 @@ class Keys {
     return parts;
   }
 
-  /// Unlock/derive a key by name and version
-  Future<HybridKey> unlock(String name, [int? version]) async {
-    version ??= Config.keysWalletDefaultVersion;
-    
-    final rname = 'hyperproofK$version://$name:0';
-    
-    if (list.containsKey(rname)) {
-      return list[rname]!;
-    }
-
-    final key = HybridKey();
-    key.keyName = rname;
-    
-    // Get IRV from wallet
-    final irv = wallet.irv as Uint8List;
-    if (irv.isEmpty) {
-      throw StateError('Wallet IRV not available');
-    }
-
-    await key.unlock(name, irv, version);
-    list[rname] = key;
-
-    return key;
-  }
-
-  /// Get an existing key by name and version
-  HybridKey? get(String name, [int? version]) {
-    version ??= Config.keysWalletDefaultVersion;
-    final rname = 'hyperproofK$version://$name:0';
-    return list[rname];
-  }
-
-  /// Remove a key by name and version
-  void remove(String name, [int? version]) {
-    version ??= Config.keysWalletDefaultVersion;
-    final rname = 'hyperproofK$version://$name:0';
-    
-    if (list.containsKey(rname)) {
-      list[rname]!.lock();
-      list.remove(rname);
-    }
-  }
-
-  /// Get the key with highest priority
-  HybridKey? best() {
-    if (list.isEmpty) return null;
-
-    HybridKey? bestKey;
-    int bestPriority = -1;
-
-    for (final key in list.values) {
-      if (key.config != null && key.config!.priority > bestPriority) {
-        bestPriority = key.config!.priority;
-        bestKey = key;
-      }
-    }
-
-    return bestKey;
-  }
-
-  /// Find a compatible key pair for agreement
-  ({HybridKey tx, HybridKey rx})? agreement(HybridKey receiver) {
-    for (final key in list.values) {
-      if (key.config?.version == receiver.config?.version) {
-        return (tx: key, rx: receiver);
-      }
-    }
-    return null;
-  }
-
-  /// Generate all "world" keys (versions marked as world: true)
-  Future<void> generateWorldKeys() async {
-    for (final entry in Config.keysWalletVersions.entries) {
-      if (entry.value.world) {
-        await unlock('main', entry.key);
-      }
-    }
-  }
-
-  /// Lock all keys and return wallet keys state
-  Future<Uint8List> lockList() async {
-    // Serialize the list of key names for reconstruction
-    final names = <String>[];
-    for (final key in list.values) {
-      if (key.keyName != null) {
-        names.add(key.keyName!);
-        key.lock();
-      }
-    }
-    
-    return Uint8List.fromList(names.join('\n').codeUnits);
-  }
-
-  /// Get the serialized wallet keys (names only)
-  Future<Uint8List> toWalletKeys() async {
-    final names = <String>[];
-    for (final key in list.values) {
-      if (key.keyName != null) {
-        names.add(key.keyName!);
-      }
-    }
-    return Uint8List.fromList(names.join('\n').codeUnits);
-  }
-
-  /// Unlock keys from serialized state
-  Future<void> unlockList(Uint8List data) async {
-    if (data.isEmpty) return;
-    
-    final namesStr = String.fromCharCodes(data);
-    final names = namesStr.split('\n').where((n) => n.isNotEmpty).toList();
-    
-    for (final rname in names) {
-      // Parse the key name: hyperproofK{version}://{name}:0
-      final match = RegExp(r'hyperproofK(\d+)://(.+):0').firstMatch(rname);
-      if (match != null) {
-        final version = int.parse(match.group(1)!);
-        final name = match.group(2)!;
-        await unlock(name, version);
-      }
-    }
-  }
-
   /// Get human-readable explanation
   List<String> explain() {
     final lines = <String>[];
-    
     if (list.isEmpty) {
       return lines;
     }
 
     lines.add('Keys (${list.length}):');
     for (final entry in list.entries) {
-      final key = entry.value;
-      lines.add('  - ${entry.key}');
-      for (final line in key.explain()) {
+      lines.add('  - ${entry.key}${entry.value.revoked ? ' (revoked)' : ''}');
+      for (final line in entry.value.explain()) {
         lines.add('    $line');
       }
     }
-
     return lines;
   }
 }

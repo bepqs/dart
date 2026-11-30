@@ -61,6 +61,9 @@ class HybridKey {
   /// Key name (for wallet storage)
   String? keyName;
 
+  /// Revoked in its wallet's key list: kept, but no longer used.
+  bool revoked = false;
+
   /// Build the key ID from all public keys
   Future<void> _buildId() async {
     final h = Hash.init(config!.hash);
@@ -135,8 +138,8 @@ class HybridKey {
 
   /// The secret that [unlock] with the same arguments, then [getSecret],
   /// returns, without deriving the algorithm keys. A secret is all a voucher
-  /// carries, so this also works for the versions whose algorithms this
-  /// library cannot derive yet (X448 and Ed448, in versions 10 to 13).
+  /// carries, so a voucher needs no key derivation (no X448 or Ed448 for
+  /// versions 10 to 13, no post-quantum key generation).
   ///
   /// [nonceName] is the key's full name, as keys.js passes it
   /// (`Keys.fullName`). Where [unlock] falls back to the default version for

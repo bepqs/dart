@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 import 'config.dart';
 import 'hybrid_key.dart';
@@ -77,14 +78,15 @@ class Keyslot {
     return ret;
   }
 
-  /// Derive a symmetric key from the keyslot secret
+  /// Derive a symmetric key from the keyslot secret: an HMAC over the UTF-8
+  /// bytes of [name], as `getKey()` in `keyslot.js`.
   Future<Uint8List> getKey(String name) async {
     if (secret == null) {
       throw StateError('Keyslot is locked');
     }
 
     final hmac = Hmac.create(config!.hash, secret!);
-    hmac.update(Uint8List.fromList(name.codeUnits));
+    hmac.update(Uint8List.fromList(utf8.encode(name)));
     return hmac.digest();
   }
 

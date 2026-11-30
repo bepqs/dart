@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:bepqs/bepqs.dart';
@@ -6,9 +7,9 @@ import 'package:test/test.dart';
 
 /// The user wallet's protobuf round trip, through the public import.
 ///
-/// addPassword cannot be used here: its 6-byte slot id is too short as an
-/// Argon2id salt (see user_wallet_test.dart). The unlock test builds its slot
-/// the way addPassword does, with a 16-byte id.
+/// The unlock test builds its password slot by hand, the way `addPassword()`
+/// in `userWallet.js` does, so a mistake made the same way in addPassword and
+/// unlock still fails here.
 void main() {
   group('UserWallet buffers', () {
     test('keep the version, the public seed and the name', () async {
@@ -119,20 +120,19 @@ void main() {
   });
 }
 
-/// A password slot as addPassword makes it, but with a 16-byte id.
+/// A password slot as `addPassword()` in `userWallet.js` makes it: the
+/// secret is Argon2id over the UTF-8 password salted with the public seed,
+/// the id the first idSize bytes of an HMAC of the public seed keyed with it.
 Future<proto.UserWalletKey> _slot(
   UserWalletVersion config,
   Uint8List ps,
   Uint8List irv,
   String password,
 ) async {
-  final id = Rng.generate(16);
+  final secret = await Kdf.digest(config.kdf, Uint8List.fromList(utf8.encode(password)), ps);
+  final id = (Hmac.create(config.hash, secret)..update(ps)).digest().sublist(0, config.idSize);
   final iv = Rng.generate(config.ivSize);
   final auth = Rng.generate(config.ivSize);
-  final hash = Hash.init(config.hash)
-    ..update(ps)
-    ..update(Uint8List.fromList(password.codeUnits));
-  final key = await Kdf.digest(config.kdf, hash.digest(), id);
-  final sealed = Cipher.encryptOneShot(config.algo, key, iv, irv, auth);
+  final sealed = Cipher.encryptOneShot(config.algo, secret, iv, irv, auth);
   return proto.UserWalletKey(id: id, iv: iv, auth: auth, tag: sealed.tag, cipher: sealed.ciphertext);
 }

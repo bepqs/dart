@@ -34,8 +34,6 @@ void main() {
   test('secretFor gives what unlock then getSecret give', () async {
     final irv = Uint8List.fromList(List.generate(64, (i) => 255 - i));
     for (final entry in Config.keysWalletVersions.entries) {
-      // unlock cannot derive X448 or Ed448 yet (versions 10 to 13).
-      if (entry.value.algos.any((algo) => algo == 'x448' || algo == 'ed448')) continue;
       final name = Keys.fullName('example.org', entry.key);
       final key = HybridKey();
       await key.unlock(name, irv, entry.key);

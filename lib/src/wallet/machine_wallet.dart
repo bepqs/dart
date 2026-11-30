@@ -61,21 +61,7 @@ class MachineWallet {
   /// Save wallet state
   Future<Uint8List> save([Uint8List? secret, bool lockIt = false]) async {
     // Lock derivated keys
-    if (lockIt) {
-      final locked = await keys.lockList();
-      _lockedKeys = proto.WalletKeys()
-        ..iv = Rng.generate(16)
-        ..auth = Rng.generate(16)
-        ..cipher = locked
-        ..tag = Uint8List(16);
-    } else {
-      final keysData = await keys.toWalletKeys();
-      _lockedKeys = proto.WalletKeys()
-        ..iv = Rng.generate(16)
-        ..auth = Rng.generate(16)
-        ..cipher = keysData
-        ..tag = Uint8List(16);
-    }
+    _lockedKeys = lockIt ? await keys.lockList() : await keys.toWalletKeys();
 
     // Lock IRV
     secret ??= Rng.generate(config!.keySize);
@@ -124,9 +110,7 @@ class MachineWallet {
     );
 
     // Unlock keys
-    if (_lockedKeys != null) {
-      await keys.unlockList(Uint8List.fromList(_lockedKeys!.cipher));
-    }
+    await keys.unlockList(_lockedKeys);
   }
 
   /// Export to buffer
@@ -168,8 +152,10 @@ class MachineWallet {
     auth = Uint8List.fromList(wallet.auth);
     tag = Uint8List.fromList(wallet.tag);
     cipher = Uint8List.fromList(wallet.cipher);
-    name = wallet.name;
-    _lockedKeys = wallet.keys;
+    // Absent stays absent, as in machineWallet.js: setSecret then leaves
+    // the keys already derived alone, and toBuffer does not add the fields.
+    name = wallet.hasName() ? wallet.name : null;
+    _lockedKeys = wallet.hasKeys() ? wallet.keys : null;
   }
 
   /// Get plaintext secret (sensitive!)
@@ -217,7 +203,7 @@ class MachineWallet {
 
     // Unlock keys if we have locked keys data
     if (_lockedKeys != null) {
-      await keys.unlockList(Uint8List.fromList(_lockedKeys!.cipher));
+      await keys.unlockList(_lockedKeys);
     }
   }
 

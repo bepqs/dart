@@ -28,7 +28,8 @@ abstract class KxfInstance {
   Uint8List digest();
 }
 
-/// HKDF implementation
+/// The KXF Node bepqs names "hkdf": one HMAC keyed with the salt over the
+/// updates, as `kxf.js`. It is not RFC 5869 HKDF (no extract-and-expand).
 class _HkdfInstance implements KxfInstance {
   final String _hashAlgo;
   final Uint8List _salt;
@@ -90,7 +91,8 @@ class Kxf {
     }
   }
 
-  /// Compute HKDF in one shot
+  /// The "hkdf" KXF in one shot: HMAC(salt, ikm, then info), cut to
+  /// [length]. Not RFC 5869 HKDF: it gives at most one hash output.
   static Uint8List hkdf(
     String hashAlgo,
     Uint8List salt,
