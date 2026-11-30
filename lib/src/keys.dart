@@ -142,6 +142,42 @@ class Keys {
     return created;
   }
 
+  /// The domain of a full key name: `hyperproofK22://fab.kipmi:0` → `fab.kipmi`,
+  /// as `parseProto()` in `keys.js`.
+  static String groupOf(String fullName) {
+    final rest = fullName.substring(fullName.indexOf('://') + 3);
+    return rest.split(':').first;
+  }
+
+  /// The public keys to publish, as `getPublic()` in `keys.js`: every key
+  /// that is not revoked, highest priority first, only [group]'s when given,
+  /// in a KEY_PUBLIC message. Keys this library cannot derive are left out.
+  ///
+  /// At sign-up and restore, Kipmi ID's web makes the world keys in `_wk`
+  /// (the webdriver's createUser) and in its FAB group (`kernel.config.fab.id`),
+  /// locks and unlocks the wallet, then sends `getPublic(fab.id)`. keys.js does
+  /// not set `keyName` on keys that `unlockList` derived, so its group filter
+  /// lets every key through and the web publishes both groups. This library
+  /// names those keys, so the filter applies: call `getPublic()` with no group
+  /// to send what the web sends.
+  Future<Uint8List> getPublic([String? group]) async {
+    // Highest priority first; equal priorities keep the list order, as the
+    // stable sort in JS does.
+    final keys = list.values.toList();
+    final ordered = [for (var i = 0; i < keys.length; i++) (i, keys[i])]
+      ..sort((a, b) {
+        final byPriority = (b.$2.config?.priority ?? 0).compareTo(a.$2.config?.priority ?? 0);
+        return byPriority != 0 ? byPriority : a.$1.compareTo(b.$1);
+      });
+    final packet = proto.WalletKeyPublic();
+    for (final (_, key) in ordered) {
+      if (key.revoked) continue;
+      if (group != null && key.keyName != null && groupOf(key.keyName!) != group) continue;
+      packet.keys.add(await key.pack());
+    }
+    return proto.Message(type: proto.MessageType.KEY_PUBLIC, walletKeyPublic: packet).writeToBuffer();
+  }
+
   /// Everything the list holds, derived or not.
   List<WalletKeyEntry> get entries => [
     for (final entry in list.entries)
